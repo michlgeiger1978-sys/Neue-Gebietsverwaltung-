@@ -1,0 +1,1916 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Gebietsverwaltung</title>
+<meta name="claude:search" content="Eine App zur Verwaltung von Gebieten: Gebiete mit Nummer, Größe und Kartenbild anlegen, an Verkündiger ausgeben, zurücknehmen und erneut ausgeben. Mit Verkündiger-Modus: Gebiete per QR-Code oder Datei empfangen, abhaken und zurückgeben. Verkündiger lassen sich als Pionier oder Hilfspionier einordnen. Ausgabe und Eingabe auch per QR-Code-Scan, funktioniert ohne Internet, mit Verlauf und Bearbeitungstabelle pro Gebiet. Gebietskarten als Ordner, ZIP oder mehrere PDF/JPG auf einmal hochladen. Farbschema, Schriftgröße und Optik in den Einstellungen anpassbar, im Stil einer Landkarte mit Höhenlinien, installierbar als Handy-App.">
+<meta name="theme-color" content="#1f4a4f">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff8ef,#14262b);--ink:light-dark(#26363a,#eef3ef);--card:light-dark(#fff,#1c3338);--line:light-dark(#eadfce,#2e4a50);--mut:light-dark(#66706f,#a3b4b2);--sea:light-dark(#d4efe6,#1f4a44);--seaink:light-dark(#1d5c50,#cdeee3);--brown:light-dark(#b85f1c,#f0ad62);--mag:light-dark(#cf3f4d,#ff8a8f);--deep:#1f4a4f;--acc:#cf3f4d;--soft:#d4efe6;--t1:#f0ad62;--t2:#cdeee3;--t3:#ff8a8f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Overpass,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+body.lock{overflow:hidden}
+h1{font-size:clamp(30px,7vw,44px);line-height:1.05;font-weight:800;margin:0}
+h2{font-size:20px;font-weight:800;margin:28px 0 10px}
+button,.btn,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button,.btn{min-height:44px;padding:0 16px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.btn:focus-within{outline:3px solid var(--mag);outline-offset:2px}
+.primary{background:var(--mag);border-color:var(--mag);color:#fff}.danger{color:var(--mag);border-color:var(--mag)}
+input,select,textarea{width:100%;min-height:44px;padding:8px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--card)}
+label{display:block;font-weight:600;font-size:14px;margin:12px 0 0}label>input,label>select,label>textarea{margin-top:4px;font-weight:400}
+.muted{color:var(--mut)}.small{font-size:14px}.pad{padding:8px 16px 24px;max-width:860px;margin:0 auto}
+pre,.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+.hero{position:relative;background:var(--deep);color:#f3faf6;padding:calc(20px + env(safe-area-inset-top)) 16px 22px;overflow:hidden}
+.hero .in{position:relative;max-width:860px;margin:0 auto}
+.topo{position:absolute;inset:0;width:100%;height:100%}
+.kicker{margin:0 0 4px;color:#cdeee3;font-weight:600}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;margin:18px 0;background:#ffffff22;border-radius:14px;overflow:hidden}
+.stats div{background:color-mix(in srgb,var(--deep) 80%,transparent);padding:10px 12px;font-size:14px;color:#dcefe9}
+.stats b{display:block;font-size:34px;line-height:1.1;color:#fff}.stats .warn b{color:#ffb0b5}
+.scan{width:100%;min-height:64px;font-size:19px;background:var(--acc);border:0;color:#fff;border-radius:16px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.two .tb{margin:0;border:0}.adm{background:transparent;border:0;color:#fff;opacity:.85;text-decoration:underline;padding:0 4px;font-weight:600}.qrc.big{max-width:360px;margin:8px auto}.steps{padding-left:22px}.steps li{margin:8px 0}
+.two button,.two .tb{min-height:56px;background:var(--soft);color:var(--deep);border:0;font-size:17px}
+.note{background:var(--sea);color:var(--seaink);padding:10px 16px;font-size:14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.note button{min-height:36px;font-size:14px}
+.item{display:flex;align-items:center;gap:12px;width:100%;padding:12px;margin:0 0 8px;background:var(--card);border:1.5px solid var(--line);border-radius:14px;color:inherit;text-decoration:none;text-align:start;min-height:64px;font-weight:400}
+.item b{display:block;font-weight:700}.item small{display:block;color:var(--mut);font-size:14px}
+.grow{flex:1}
+.nr{flex:none;min-width:46px;height:46px;padding:0 6px;border-radius:12px;background:var(--sea);color:var(--seaink);display:grid;place-items:center;font-weight:800;font-size:19px}
+.nr.big{min-width:64px;height:64px;font-size:28px}
+.pill{flex:none;font-size:13px;font-weight:700;padding:3px 10px;border-radius:99px}
+.pill.frei{background:var(--sea);color:var(--seaink)}.pill.aus{background:var(--brown);color:#fff}.pill.ueber{background:var(--mag);color:#fff}
+.ava{flex:none;width:44px;height:44px;border-radius:50%;background:var(--brown);color:#fff;display:grid;place-items:center;font-weight:800}
+.has{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end;max-width:40%}
+.cat{display:inline-block;vertical-align:2px;font-size:12px;font-weight:700;padding:1px 8px;border-radius:99px;margin-inline-start:4px}.cat.p{background:var(--brown);color:#fff}.cat.h{border:1.5px solid var(--brown);color:var(--brown)}
+.tag{background:var(--sea);color:var(--seaink);font-weight:700;font-size:13px;padding:2px 8px;border-radius:8px}
+.head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:16px 0 14px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.chips button{min-height:38px;border-radius:99px;font-size:14px}.chips .on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.empty{padding:24px 0;text-align:center}
+</style>
+
+<main id="view"><section class="hero"><div class="in"><p class="kicker">Gebietsverwaltung</p><h1>Wird geladen …</h1></div></section></main>
+
+<style>
+.map{background:var(--sea);min-height:120px;max-height:52vh;display:grid;place-items:center;overflow:hidden}
+.map img{width:100%;max-height:52vh;object-fit:cover;cursor:zoom-in;display:block}
+.nomap{padding:40px 16px}
+.backl{display:inline-block;margin:12px 0 6px;color:var(--mut);text-decoration:none;font-weight:600;min-height:44px;line-height:44px}
+.titlerow{display:flex;gap:14px;align-items:center}
+.status{margin:14px 0;padding:12px 14px;border-radius:12px;background:var(--card);border:1.5px solid var(--line)}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.grid{border-collapse:collapse;width:100%;min-width:640px}
+.grid th{text-align:start;font-size:13px;color:var(--mut);padding:4px 6px;font-weight:600}
+.grid td{padding:3px;border-top:1px solid var(--line)}.grid td:nth-child(2){width:72px}.grid td:last-child{width:52px}
+.grid input,.grid select{min-height:40px;padding:6px 8px;border-radius:8px}
+.x{width:44px;padding:0;font-size:22px;line-height:1}
+.hist{border-collapse:collapse;width:100%}.hist th,.hist td{text-align:start;padding:8px 6px;border-top:1px solid var(--line)}
+.hist th{font-size:13px;color:var(--mut);font-weight:600;border:0}
+.qrgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+.qrc{background:#fff;color:#13242e;border:1.5px solid #dde2d4;border-radius:14px;padding:12px;text-align:center;break-inside:avoid}
+.qrc svg{width:100%;height:auto;display:block}.qrc b{display:block;font-size:22px}.qrc span{font-size:14px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}.stack tr{border-top:1px solid var(--line)}}
+</style>
+
+<style>
+nav{position:fixed;left:0;right:0;bottom:0;z-index:5;display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);border-top:1.5px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0 6px;min-height:60px;color:var(--mut);text-decoration:none;font-size:12px;font-weight:600}
+nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+nav a.on{color:var(--mag)}nav[hidden]{display:none}nav.v{grid-template-columns:1fr 1fr}nav.v .ga{display:none}
+</style>
+<nav>
+<a href="#start"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Start</a>
+<a class="ga" href="#gebiete"><svg viewBox="0 0 24 24"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg>Gebiete</a>
+<a class="ga" href="#verkuendiger"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6"/><path d="M16 4a4 4 0 0 1 0 8M22 21c0-3-2-5-4-5.6"/></svg>Verkündiger</a>
+<a href="#einstellungen"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Einstellungen</a>
+</nav>
+
+<style>
+#sheet{position:fixed;inset:0;z-index:10;display:flex;align-items:flex-end;justify-content:center}
+#sheet[hidden]{display:none}
+.shade{position:absolute;inset:0;background:#1f3a3d99}
+.panel{position:relative;width:100%;max-width:620px;max-height:92vh;overflow:auto;background:var(--bg);border-radius:20px 20px 0 0;padding:18px 16px calc(20px + env(safe-area-inset-bottom))}
+.panel>.x{position:absolute;top:10px;right:10px;border:0;background:transparent}
+.panel h2{margin:4px 48px 6px 0}
+@media(min-width:700px){#sheet{align-items:center}.panel{border-radius:20px}}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0 12px}
+.prev img{max-width:100%;border-radius:10px;margin-top:8px}#vmap img{display:block;width:100%;max-height:40vh;object-fit:contain;background:var(--sea)}
+.cam{position:relative;background:var(--deep);border-radius:14px;overflow:hidden;aspect-ratio:1;margin:8px 0 12px;display:grid;place-items:center}
+.cam video{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}
+.cam .frame{position:absolute;inset:18%;border:3px solid #ff8a8f;border-radius:16px}
+.cam p{position:relative;color:#f3faf6;background:color-mix(in srgb,var(--deep) 80%,transparent);padding:6px 12px;border-radius:8px;margin:auto 12px 12px;align-self:end;font-size:14px;text-align:center}
+.cam.off .frame{display:none}.cam.off{aspect-ratio:auto;min-height:120px}
+.row{display:flex;gap:8px;margin-top:10px}
+.zoom{overflow:auto;max-height:80vh;border-radius:12px}.zoom img{display:block;width:100%}.zoom.big img{width:250%;max-width:none}
+#toast{position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:20;background:var(--deep);color:#fff;padding:10px 16px;border-radius:12px;font-size:15px;max-width:calc(100% - 32px);box-shadow:0 6px 24px #0005}
+#toast[hidden]{display:none}
+#print{display:none}
+body{zoom:var(--zoom,1)}
+:root{--onmag:light-dark(#fff,#16181b);--onbrown:light-dark(#fff,#16181b)}
+.primary,.pill.ueber{color:var(--onmag)!important}.pill.aus,.cat.p,.ava{color:var(--onbrown)!important}
+.nopat .topo{display:none}
+.heropic .hero{background-image:linear-gradient(180deg,color-mix(in srgb,var(--deep) 40%,transparent),color-mix(in srgb,var(--deep) 88%,transparent) 70%),var(--heroimg);background-size:cover;background-position:center}.heropic .topo{display:none}
+.implist{display:grid;gap:8px;margin:10px 0}.improw{display:grid;grid-template-columns:72px minmax(0,1fr) 44px;gap:6px;align-items:center;padding:8px;border:1.5px solid var(--line);border-radius:12px;background:var(--card)}.improw small{grid-column:1/-1;font-size:13px;overflow-wrap:anywhere}.improw .bad{color:var(--mag);font-weight:700}
+.head{flex-wrap:wrap}
+.herothumb{width:64px;height:44px;border-radius:8px;object-fit:cover;flex:none}
+.compact .item{min-height:50px;padding:8px 10px;margin-bottom:6px}.compact .nr:not(.big){min-width:38px;height:38px;font-size:16px;border-radius:10px}.compact .ava{width:36px;height:36px}
+.square :is(button,.btn,input,select,textarea,.item,.nr,.status,.panel,.qrc,.stats,.scan,.cam,.chips button,.pill,.tag,.cat,#toast,.prev img,.sw){border-radius:4px!important}
+.swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:8px 0 4px}
+.sw{display:flex;align-items:center;justify-content:flex-start;gap:10px;min-height:56px;padding:8px;border-radius:12px;border:2px solid var(--line);background:var(--card);text-align:start;font-weight:600}
+.sw.on{border-color:var(--ink)}.sw i{flex:none;width:36px;height:36px;border-radius:10px;position:relative}.sw i b{position:absolute;right:-4px;bottom:-4px;width:16px;height:16px;border-radius:50%;border:2px solid var(--card)}
+.tog{display:flex;align-items:center;justify-content:space-between;gap:12px;font-weight:600;font-size:16px;min-height:48px;margin:4px 0;border-bottom:1px solid var(--line)}
+.tog input{width:24px;min-height:24px;flex:none;accent-color:var(--mag)}
+.colrow{display:flex;gap:8px;align-items:center;margin-top:4px}.colrow input[type=color]{width:64px;padding:4px;flex:none}
+@media print{body{padding:0;background:#fff}body>*:not(#print){display:none!important}#print{display:block}#print .qrgrid{grid-template-columns:repeat(3,1fr)}}
+</style>
+<div id="sheet" hidden><div class="shade" data-act="close"></div><div class="panel" role="dialog" aria-modal="true"><button class="x" data-act="close" aria-label="Schließen">×</button><div class="body"></div></div></div>
+<div id="toast" hidden role="status"></div>
+<div id="print"></div>
+
+<script>
+/* QRCode for JavaScript, (c) 2009 Kazuhiko Arase, MIT license, via qrcode-terminal */
+window.QRCodeLib=(function(){
+var QRMode = {
+    MODE_NUMBER :       1 << 0,
+    MODE_ALPHA_NUM :    1 << 1,
+    MODE_8BIT_BYTE :    1 << 2,
+    MODE_KANJI :        1 << 3
+};
+
+var QRErrorCorrectLevel = {
+	L : 1,
+	M : 0,
+	Q : 3,
+	H : 2
+};
+
+
+var QRMaskPattern = {
+	PATTERN000 : 0,
+	PATTERN001 : 1,
+	PATTERN010 : 2,
+	PATTERN011 : 3,
+	PATTERN100 : 4,
+	PATTERN101 : 5,
+	PATTERN110 : 6,
+	PATTERN111 : 7
+};
+
+var QRMath = {
+
+	glog : function(n) {
+	
+		if (n < 1) {
+			throw new Error("glog(" + n + ")");
+		}
+		
+		return QRMath.LOG_TABLE[n];
+	},
+	
+	gexp : function(n) {
+	
+		while (n < 0) {
+			n += 255;
+		}
+	
+		while (n >= 256) {
+			n -= 255;
+		}
+	
+		return QRMath.EXP_TABLE[n];
+	},
+	
+	EXP_TABLE : new Array(256),
+	
+	LOG_TABLE : new Array(256)
+
+};
+	
+for (var i = 0; i < 8; i++) {
+	QRMath.EXP_TABLE[i] = 1 << i;
+}
+for (var i = 8; i < 256; i++) {
+	QRMath.EXP_TABLE[i] = QRMath.EXP_TABLE[i - 4]
+		^ QRMath.EXP_TABLE[i - 5]
+		^ QRMath.EXP_TABLE[i - 6]
+		^ QRMath.EXP_TABLE[i - 8];
+}
+for (var i = 0; i < 255; i++) {
+	QRMath.LOG_TABLE[QRMath.EXP_TABLE[i] ] = i;
+}
+
+
+
+function QRPolynomial(num, shift) {
+	if (num.length === undefined) {
+		throw new Error(num.length + "/" + shift);
+	}
+
+	var offset = 0;
+
+	while (offset < num.length && num[offset] === 0) {
+		offset++;
+	}
+
+	this.num = new Array(num.length - offset + shift);
+	for (var i = 0; i < num.length - offset; i++) {
+		this.num[i] = num[i + offset];
+	}
+}
+
+QRPolynomial.prototype = {
+
+	get : function(index) {
+		return this.num[index];
+	},
+	
+	getLength : function() {
+		return this.num.length;
+	},
+	
+	multiply : function(e) {
+	
+		var num = new Array(this.getLength() + e.getLength() - 1);
+	
+		for (var i = 0; i < this.getLength(); i++) {
+			for (var j = 0; j < e.getLength(); j++) {
+				num[i + j] ^= QRMath.gexp(QRMath.glog(this.get(i) ) + QRMath.glog(e.get(j) ) );
+			}
+		}
+	
+		return new QRPolynomial(num, 0);
+	},
+	
+	mod : function(e) {
+	
+		if (this.getLength() - e.getLength() < 0) {
+			return this;
+		}
+	
+		var ratio = QRMath.glog(this.get(0) ) - QRMath.glog(e.get(0) );
+	
+		var num = new Array(this.getLength() );
+		
+		for (var i = 0; i < this.getLength(); i++) {
+			num[i] = this.get(i);
+		}
+		
+		for (var x = 0; x < e.getLength(); x++) {
+			num[x] ^= QRMath.gexp(QRMath.glog(e.get(x) ) + ratio);
+		}
+	
+		// recursive call
+		return new QRPolynomial(num, 0).mod(e);
+	}
+};
+
+
+
+
+
+
+var QRUtil = {
+
+    PATTERN_POSITION_TABLE : [
+        [],
+        [6, 18],
+        [6, 22],
+        [6, 26],
+        [6, 30],
+        [6, 34],
+        [6, 22, 38],
+        [6, 24, 42],
+        [6, 26, 46],
+        [6, 28, 50],
+        [6, 30, 54],        
+        [6, 32, 58],
+        [6, 34, 62],
+        [6, 26, 46, 66],
+        [6, 26, 48, 70],
+        [6, 26, 50, 74],
+        [6, 30, 54, 78],
+        [6, 30, 56, 82],
+        [6, 30, 58, 86],
+        [6, 34, 62, 90],
+        [6, 28, 50, 72, 94],
+        [6, 26, 50, 74, 98],
+        [6, 30, 54, 78, 102],
+        [6, 28, 54, 80, 106],
+        [6, 32, 58, 84, 110],
+        [6, 30, 58, 86, 114],
+        [6, 34, 62, 90, 118],
+        [6, 26, 50, 74, 98, 122],
+        [6, 30, 54, 78, 102, 126],
+        [6, 26, 52, 78, 104, 130],
+        [6, 30, 56, 82, 108, 134],
+        [6, 34, 60, 86, 112, 138],
+        [6, 30, 58, 86, 114, 142],
+        [6, 34, 62, 90, 118, 146],
+        [6, 30, 54, 78, 102, 126, 150],
+        [6, 24, 50, 76, 102, 128, 154],
+        [6, 28, 54, 80, 106, 132, 158],
+        [6, 32, 58, 84, 110, 136, 162],
+        [6, 26, 54, 82, 110, 138, 166],
+        [6, 30, 58, 86, 114, 142, 170]
+    ],
+
+    G15 : (1 << 10) | (1 << 8) | (1 << 5) | (1 << 4) | (1 << 2) | (1 << 1) | (1 << 0),
+    G18 : (1 << 12) | (1 << 11) | (1 << 10) | (1 << 9) | (1 << 8) | (1 << 5) | (1 << 2) | (1 << 0),
+    G15_MASK : (1 << 14) | (1 << 12) | (1 << 10)    | (1 << 4) | (1 << 1),
+
+    getBCHTypeInfo : function(data) {
+        var d = data << 10;
+        while (QRUtil.getBCHDigit(d) - QRUtil.getBCHDigit(QRUtil.G15) >= 0) {
+            d ^= (QRUtil.G15 << (QRUtil.getBCHDigit(d) - QRUtil.getBCHDigit(QRUtil.G15) ) );    
+        }
+        return ( (data << 10) | d) ^ QRUtil.G15_MASK;
+    },
+
+    getBCHTypeNumber : function(data) {
+        var d = data << 12;
+        while (QRUtil.getBCHDigit(d) - QRUtil.getBCHDigit(QRUtil.G18) >= 0) {
+            d ^= (QRUtil.G18 << (QRUtil.getBCHDigit(d) - QRUtil.getBCHDigit(QRUtil.G18) ) );    
+        }
+        return (data << 12) | d;
+    },
+
+    getBCHDigit : function(data) {
+
+        var digit = 0;
+
+        while (data !== 0) {
+            digit++;
+            data >>>= 1;
+        }
+
+        return digit;
+    },
+
+    getPatternPosition : function(typeNumber) {
+        return QRUtil.PATTERN_POSITION_TABLE[typeNumber - 1];
+    },
+
+    getMask : function(maskPattern, i, j) {
+        
+        switch (maskPattern) {
+            
+        case QRMaskPattern.PATTERN000 : return (i + j) % 2 === 0;
+        case QRMaskPattern.PATTERN001 : return i % 2 === 0;
+        case QRMaskPattern.PATTERN010 : return j % 3 === 0;
+        case QRMaskPattern.PATTERN011 : return (i + j) % 3 === 0;
+        case QRMaskPattern.PATTERN100 : return (Math.floor(i / 2) + Math.floor(j / 3) ) % 2 === 0;
+        case QRMaskPattern.PATTERN101 : return (i * j) % 2 + (i * j) % 3 === 0;
+        case QRMaskPattern.PATTERN110 : return ( (i * j) % 2 + (i * j) % 3) % 2 === 0;
+        case QRMaskPattern.PATTERN111 : return ( (i * j) % 3 + (i + j) % 2) % 2 === 0;
+
+        default :
+            throw new Error("bad maskPattern:" + maskPattern);
+        }
+    },
+
+    getErrorCorrectPolynomial : function(errorCorrectLength) {
+
+        var a = new QRPolynomial([1], 0);
+
+        for (var i = 0; i < errorCorrectLength; i++) {
+            a = a.multiply(new QRPolynomial([1, QRMath.gexp(i)], 0) );
+        }
+
+        return a;
+    },
+
+    getLengthInBits : function(mode, type) {
+
+        if (1 <= type && type < 10) {
+
+            // 1 - 9
+
+            switch(mode) {
+            case QRMode.MODE_NUMBER     : return 10;
+            case QRMode.MODE_ALPHA_NUM  : return 9;
+            case QRMode.MODE_8BIT_BYTE  : return 8;
+            case QRMode.MODE_KANJI      : return 8;
+            default :
+                throw new Error("mode:" + mode);
+            }
+
+        } else if (type < 27) {
+
+            // 10 - 26
+
+            switch(mode) {
+            case QRMode.MODE_NUMBER     : return 12;
+            case QRMode.MODE_ALPHA_NUM  : return 11;
+            case QRMode.MODE_8BIT_BYTE  : return 16;
+            case QRMode.MODE_KANJI      : return 10;
+            default :
+                throw new Error("mode:" + mode);
+            }
+
+        } else if (type < 41) {
+
+            // 27 - 40
+
+            switch(mode) {
+            case QRMode.MODE_NUMBER     : return 14;
+            case QRMode.MODE_ALPHA_NUM  : return 13;
+            case QRMode.MODE_8BIT_BYTE  : return 16;
+            case QRMode.MODE_KANJI      : return 12;
+            default :
+                throw new Error("mode:" + mode);
+            }
+
+        } else {
+            throw new Error("type:" + type);
+        }
+    },
+
+    getLostPoint : function(qrCode) {
+        
+        var moduleCount = qrCode.getModuleCount();
+        var lostPoint = 0;
+        var row = 0; 
+        var col = 0;
+
+        
+        // LEVEL1
+        
+        for (row = 0; row < moduleCount; row++) {
+
+            for (col = 0; col < moduleCount; col++) {
+
+                var sameCount = 0;
+                var dark = qrCode.isDark(row, col);
+
+                for (var r = -1; r <= 1; r++) {
+
+                    if (row + r < 0 || moduleCount <= row + r) {
+                        continue;
+                    }
+
+                    for (var c = -1; c <= 1; c++) {
+
+                        if (col + c < 0 || moduleCount <= col + c) {
+                            continue;
+                        }
+
+                        if (r === 0 && c === 0) {
+                            continue;
+                        }
+
+                        if (dark === qrCode.isDark(row + r, col + c) ) {
+                            sameCount++;
+                        }
+                    }
+                }
+
+                if (sameCount > 5) {
+                    lostPoint += (3 + sameCount - 5);
+                }
+            }
+        }
+
+        // LEVEL2
+
+        for (row = 0; row < moduleCount - 1; row++) {
+            for (col = 0; col < moduleCount - 1; col++) {
+                var count = 0;
+                if (qrCode.isDark(row,     col    ) ) count++;
+                if (qrCode.isDark(row + 1, col    ) ) count++;
+                if (qrCode.isDark(row,     col + 1) ) count++;
+                if (qrCode.isDark(row + 1, col + 1) ) count++;
+                if (count === 0 || count === 4) {
+                    lostPoint += 3;
+                }
+            }
+        }
+
+        // LEVEL3
+
+        for (row = 0; row < moduleCount; row++) {
+            for (col = 0; col < moduleCount - 6; col++) {
+                if (qrCode.isDark(row, col) && 
+                        !qrCode.isDark(row, col + 1) && 
+                         qrCode.isDark(row, col + 2) && 
+                         qrCode.isDark(row, col + 3) && 
+                         qrCode.isDark(row, col + 4) && 
+                        !qrCode.isDark(row, col + 5) && 
+                         qrCode.isDark(row, col + 6) ) {
+                    lostPoint += 40;
+                }
+            }
+        }
+
+        for (col = 0; col < moduleCount; col++) {
+            for (row = 0; row < moduleCount - 6; row++) {
+                if (qrCode.isDark(row, col) &&
+                        !qrCode.isDark(row + 1, col) &&
+                         qrCode.isDark(row + 2, col) &&
+                         qrCode.isDark(row + 3, col) &&
+                         qrCode.isDark(row + 4, col) &&
+                        !qrCode.isDark(row + 5, col) &&
+                         qrCode.isDark(row + 6, col) ) {
+                    lostPoint += 40;
+                }
+            }
+        }
+
+        // LEVEL4
+        
+        var darkCount = 0;
+
+        for (col = 0; col < moduleCount; col++) {
+            for (row = 0; row < moduleCount; row++) {
+                if (qrCode.isDark(row, col) ) {
+                    darkCount++;
+                }
+            }
+        }
+        
+        var ratio = Math.abs(100 * darkCount / moduleCount / moduleCount - 50) / 5;
+        lostPoint += ratio * 10;
+
+        return lostPoint;       
+    }
+
+};
+
+
+
+function QR8bitByte(data) {
+	this.mode = QRMode.MODE_8BIT_BYTE;
+	this.data = data;
+}
+
+QR8bitByte.prototype = {
+
+	getLength : function() {
+		return this.data.length;
+	},
+	
+	write : function(buffer) {
+		for (var i = 0; i < this.data.length; i++) {
+			// not JIS ...
+			buffer.put(this.data.charCodeAt(i), 8);
+		}
+	}
+};
+
+
+function QRBitBuffer() {
+	this.buffer = [];
+	this.length = 0;
+}
+
+QRBitBuffer.prototype = {
+
+	get : function(index) {
+		var bufIndex = Math.floor(index / 8);
+		return ( (this.buffer[bufIndex] >>> (7 - index % 8) ) & 1) == 1;
+	},
+	
+	put : function(num, length) {
+		for (var i = 0; i < length; i++) {
+			this.putBit( ( (num >>> (length - i - 1) ) & 1) == 1);
+		}
+	},
+	
+	getLengthInBits : function() {
+		return this.length;
+	},
+	
+	putBit : function(bit) {
+	
+		var bufIndex = Math.floor(this.length / 8);
+		if (this.buffer.length <= bufIndex) {
+			this.buffer.push(0);
+		}
+	
+		if (bit) {
+			this.buffer[bufIndex] |= (0x80 >>> (this.length % 8) );
+		}
+	
+		this.length++;
+	}
+};
+
+
+
+function QRRSBlock(totalCount, dataCount) {
+	this.totalCount = totalCount;
+	this.dataCount  = dataCount;
+}
+
+QRRSBlock.RS_BLOCK_TABLE = [
+
+	// L
+	// M
+	// Q
+	// H
+
+	// 1
+	[1, 26, 19],
+	[1, 26, 16],
+	[1, 26, 13],
+	[1, 26, 9],
+	
+	// 2
+	[1, 44, 34],
+	[1, 44, 28],
+	[1, 44, 22],
+	[1, 44, 16],
+
+	// 3
+	[1, 70, 55],
+	[1, 70, 44],
+	[2, 35, 17],
+	[2, 35, 13],
+
+	// 4		
+	[1, 100, 80],
+	[2, 50, 32],
+	[2, 50, 24],
+	[4, 25, 9],
+	
+	// 5
+	[1, 134, 108],
+	[2, 67, 43],
+	[2, 33, 15, 2, 34, 16],
+	[2, 33, 11, 2, 34, 12],
+	
+	// 6
+	[2, 86, 68],
+	[4, 43, 27],
+	[4, 43, 19],
+	[4, 43, 15],
+	
+	// 7		
+	[2, 98, 78],
+	[4, 49, 31],
+	[2, 32, 14, 4, 33, 15],
+	[4, 39, 13, 1, 40, 14],
+	
+	// 8
+	[2, 121, 97],
+	[2, 60, 38, 2, 61, 39],
+	[4, 40, 18, 2, 41, 19],
+	[4, 40, 14, 2, 41, 15],
+	
+	// 9
+	[2, 146, 116],
+	[3, 58, 36, 2, 59, 37],
+	[4, 36, 16, 4, 37, 17],
+	[4, 36, 12, 4, 37, 13],
+	
+	// 10		
+	[2, 86, 68, 2, 87, 69],
+	[4, 69, 43, 1, 70, 44],
+	[6, 43, 19, 2, 44, 20],
+	[6, 43, 15, 2, 44, 16],
+
+	// 11
+	[4, 101, 81],
+	[1, 80, 50, 4, 81, 51],
+	[4, 50, 22, 4, 51, 23],
+	[3, 36, 12, 8, 37, 13],
+
+	// 12
+	[2, 116, 92, 2, 117, 93],
+	[6, 58, 36, 2, 59, 37],
+	[4, 46, 20, 6, 47, 21],
+	[7, 42, 14, 4, 43, 15],
+
+	// 13
+	[4, 133, 107],
+	[8, 59, 37, 1, 60, 38],
+	[8, 44, 20, 4, 45, 21],
+	[12, 33, 11, 4, 34, 12],
+
+	// 14
+	[3, 145, 115, 1, 146, 116],
+	[4, 64, 40, 5, 65, 41],
+	[11, 36, 16, 5, 37, 17],
+	[11, 36, 12, 5, 37, 13],
+
+	// 15
+	[5, 109, 87, 1, 110, 88],
+	[5, 65, 41, 5, 66, 42],
+	[5, 54, 24, 7, 55, 25],
+	[11, 36, 12],
+
+	// 16
+	[5, 122, 98, 1, 123, 99],
+	[7, 73, 45, 3, 74, 46],
+	[15, 43, 19, 2, 44, 20],
+	[3, 45, 15, 13, 46, 16],
+
+	// 17
+	[1, 135, 107, 5, 136, 108],
+	[10, 74, 46, 1, 75, 47],
+	[1, 50, 22, 15, 51, 23],
+	[2, 42, 14, 17, 43, 15],
+
+	// 18
+	[5, 150, 120, 1, 151, 121],
+	[9, 69, 43, 4, 70, 44],
+	[17, 50, 22, 1, 51, 23],
+	[2, 42, 14, 19, 43, 15],
+
+	// 19
+	[3, 141, 113, 4, 142, 114],
+	[3, 70, 44, 11, 71, 45],
+	[17, 47, 21, 4, 48, 22],
+	[9, 39, 13, 16, 40, 14],
+
+	// 20
+	[3, 135, 107, 5, 136, 108],
+	[3, 67, 41, 13, 68, 42],
+	[15, 54, 24, 5, 55, 25],
+	[15, 43, 15, 10, 44, 16],
+
+	// 21
+	[4, 144, 116, 4, 145, 117],
+	[17, 68, 42],
+	[17, 50, 22, 6, 51, 23],
+	[19, 46, 16, 6, 47, 17],
+
+	// 22
+	[2, 139, 111, 7, 140, 112],
+	[17, 74, 46],
+	[7, 54, 24, 16, 55, 25],
+	[34, 37, 13],
+
+	// 23
+	[4, 151, 121, 5, 152, 122],
+	[4, 75, 47, 14, 76, 48],
+	[11, 54, 24, 14, 55, 25],
+	[16, 45, 15, 14, 46, 16],
+
+	// 24
+	[6, 147, 117, 4, 148, 118],
+	[6, 73, 45, 14, 74, 46],
+	[11, 54, 24, 16, 55, 25],
+	[30, 46, 16, 2, 47, 17],
+
+	// 25
+	[8, 132, 106, 4, 133, 107],
+	[8, 75, 47, 13, 76, 48],
+	[7, 54, 24, 22, 55, 25],
+	[22, 45, 15, 13, 46, 16],
+
+	// 26
+	[10, 142, 114, 2, 143, 115],
+	[19, 74, 46, 4, 75, 47],
+	[28, 50, 22, 6, 51, 23],
+	[33, 46, 16, 4, 47, 17],
+
+	// 27
+	[8, 152, 122, 4, 153, 123],
+	[22, 73, 45, 3, 74, 46],
+	[8, 53, 23, 26, 54, 24],
+	[12, 45, 15, 28, 46, 16],
+
+	// 28
+	[3, 147, 117, 10, 148, 118],
+	[3, 73, 45, 23, 74, 46],
+	[4, 54, 24, 31, 55, 25],
+	[11, 45, 15, 31, 46, 16],
+
+	// 29
+	[7, 146, 116, 7, 147, 117],
+	[21, 73, 45, 7, 74, 46],
+	[1, 53, 23, 37, 54, 24],
+	[19, 45, 15, 26, 46, 16],
+
+	// 30
+	[5, 145, 115, 10, 146, 116],
+	[19, 75, 47, 10, 76, 48],
+	[15, 54, 24, 25, 55, 25],
+	[23, 45, 15, 25, 46, 16],
+
+	// 31
+	[13, 145, 115, 3, 146, 116],
+	[2, 74, 46, 29, 75, 47],
+	[42, 54, 24, 1, 55, 25],
+	[23, 45, 15, 28, 46, 16],
+
+	// 32
+	[17, 145, 115],
+	[10, 74, 46, 23, 75, 47],
+	[10, 54, 24, 35, 55, 25],
+	[19, 45, 15, 35, 46, 16],
+
+	// 33
+	[17, 145, 115, 1, 146, 116],
+	[14, 74, 46, 21, 75, 47],
+	[29, 54, 24, 19, 55, 25],
+	[11, 45, 15, 46, 46, 16],
+
+	// 34
+	[13, 145, 115, 6, 146, 116],
+	[14, 74, 46, 23, 75, 47],
+	[44, 54, 24, 7, 55, 25],
+	[59, 46, 16, 1, 47, 17],
+
+	// 35
+	[12, 151, 121, 7, 152, 122],
+	[12, 75, 47, 26, 76, 48],
+	[39, 54, 24, 14, 55, 25],
+	[22, 45, 15, 41, 46, 16],
+
+	// 36
+	[6, 151, 121, 14, 152, 122],
+	[6, 75, 47, 34, 76, 48],
+	[46, 54, 24, 10, 55, 25],
+	[2, 45, 15, 64, 46, 16],
+
+	// 37
+	[17, 152, 122, 4, 153, 123],
+	[29, 74, 46, 14, 75, 47],
+	[49, 54, 24, 10, 55, 25],
+	[24, 45, 15, 46, 46, 16],
+
+	// 38
+	[4, 152, 122, 18, 153, 123],
+	[13, 74, 46, 32, 75, 47],
+	[48, 54, 24, 14, 55, 25],
+	[42, 45, 15, 32, 46, 16],
+
+	// 39
+	[20, 147, 117, 4, 148, 118],
+	[40, 75, 47, 7, 76, 48],
+	[43, 54, 24, 22, 55, 25],
+	[10, 45, 15, 67, 46, 16],
+
+	// 40
+	[19, 148, 118, 6, 149, 119],
+	[18, 75, 47, 31, 76, 48],
+	[34, 54, 24, 34, 55, 25],
+	[20, 45, 15, 61, 46, 16]
+];
+
+QRRSBlock.getRSBlocks = function(typeNumber, errorCorrectLevel) {
+	
+	var rsBlock = QRRSBlock.getRsBlockTable(typeNumber, errorCorrectLevel);
+	
+	if (rsBlock === undefined) {
+		throw new Error("bad rs block @ typeNumber:" + typeNumber + "/errorCorrectLevel:" + errorCorrectLevel);
+	}
+
+	var length = rsBlock.length / 3;
+	
+	var list = [];
+	
+	for (var i = 0; i < length; i++) {
+
+		var count = rsBlock[i * 3 + 0];
+		var totalCount = rsBlock[i * 3 + 1];
+		var dataCount  = rsBlock[i * 3 + 2];
+
+		for (var j = 0; j < count; j++) {
+			list.push(new QRRSBlock(totalCount, dataCount) );	
+		}
+	}
+	
+	return list;
+};
+
+QRRSBlock.getRsBlockTable = function(typeNumber, errorCorrectLevel) {
+
+	switch(errorCorrectLevel) {
+	case QRErrorCorrectLevel.L :
+		return QRRSBlock.RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 0];
+	case QRErrorCorrectLevel.M :
+		return QRRSBlock.RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 1];
+	case QRErrorCorrectLevel.Q :
+		return QRRSBlock.RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 2];
+	case QRErrorCorrectLevel.H :
+		return QRRSBlock.RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 3];
+	default :
+		return undefined;
+	}
+};
+
+
+//---------------------------------------------------------------------
+// QRCode for JavaScript
+//
+// Copyright (c) 2009 Kazuhiko Arase
+//
+// URL: http://www.d-project.com/
+//
+// Licensed under the MIT license:
+//   http://www.opensource.org/licenses/mit-license.php
+//
+// The word "QR Code" is registered trademark of 
+// DENSO WAVE INCORPORATED
+//   http://www.denso-wave.com/qrcode/faqpatent-e.html
+//
+//---------------------------------------------------------------------
+// Modified to work in node for this project (and some refactoring)
+//---------------------------------------------------------------------
+
+
+
+
+
+
+function QRCode(typeNumber, errorCorrectLevel) {
+	this.typeNumber = typeNumber;
+	this.errorCorrectLevel = errorCorrectLevel;
+	this.modules = null;
+	this.moduleCount = 0;
+	this.dataCache = null;
+	this.dataList = [];
+}
+
+QRCode.prototype = {
+	
+	addData : function(data) {
+		var newData = new QR8bitByte(data);
+		this.dataList.push(newData);
+		this.dataCache = null;
+	},
+	
+	isDark : function(row, col) {
+		if (row < 0 || this.moduleCount <= row || col < 0 || this.moduleCount <= col) {
+			throw new Error(row + "," + col);
+		}
+		return this.modules[row][col];
+	},
+
+	getModuleCount : function() {
+		return this.moduleCount;
+	},
+	
+	make : function() {
+		// Calculate automatically typeNumber if provided is < 1
+		if (this.typeNumber < 1 ){
+			var typeNumber = 1;
+			for (typeNumber = 1; typeNumber < 40; typeNumber++) {
+				var rsBlocks = QRRSBlock.getRSBlocks(typeNumber, this.errorCorrectLevel);
+
+				var buffer = new QRBitBuffer();
+				var totalDataCount = 0;
+				for (var i = 0; i < rsBlocks.length; i++) {
+					totalDataCount += rsBlocks[i].dataCount;
+				}
+
+				for (var x = 0; x < this.dataList.length; x++) {
+					var data = this.dataList[x];
+					buffer.put(data.mode, 4);
+					buffer.put(data.getLength(), QRUtil.getLengthInBits(data.mode, typeNumber) );
+					data.write(buffer);
+				}
+				if (buffer.getLengthInBits() <= totalDataCount * 8)
+					break;
+			}
+			this.typeNumber = typeNumber;
+		}
+		this.makeImpl(false, this.getBestMaskPattern() );
+	},
+	
+	makeImpl : function(test, maskPattern) {
+		
+		this.moduleCount = this.typeNumber * 4 + 17;
+		this.modules = new Array(this.moduleCount);
+		
+		for (var row = 0; row < this.moduleCount; row++) {
+			
+			this.modules[row] = new Array(this.moduleCount);
+			
+			for (var col = 0; col < this.moduleCount; col++) {
+				this.modules[row][col] = null;//(col + row) % 3;
+			}
+		}
+	
+		this.setupPositionProbePattern(0, 0);
+		this.setupPositionProbePattern(this.moduleCount - 7, 0);
+		this.setupPositionProbePattern(0, this.moduleCount - 7);
+		this.setupPositionAdjustPattern();
+		this.setupTimingPattern();
+		this.setupTypeInfo(test, maskPattern);
+		
+		if (this.typeNumber >= 7) {
+			this.setupTypeNumber(test);
+		}
+	
+		if (this.dataCache === null) {
+			this.dataCache = QRCode.createData(this.typeNumber, this.errorCorrectLevel, this.dataList);
+		}
+	
+		this.mapData(this.dataCache, maskPattern);
+	},
+
+	setupPositionProbePattern : function(row, col)  {
+		
+		for (var r = -1; r <= 7; r++) {
+			
+			if (row + r <= -1 || this.moduleCount <= row + r) continue;
+			
+			for (var c = -1; c <= 7; c++) {
+				
+				if (col + c <= -1 || this.moduleCount <= col + c) continue;
+				
+				if ( (0 <= r && r <= 6 && (c === 0 || c === 6) ) || 
+                     (0 <= c && c <= 6 && (r === 0 || r === 6) ) || 
+                     (2 <= r && r <= 4 && 2 <= c && c <= 4) ) {
+					this.modules[row + r][col + c] = true;
+				} else {
+					this.modules[row + r][col + c] = false;
+				}
+			}		
+		}		
+	},
+	
+	getBestMaskPattern : function() {
+	
+		var minLostPoint = 0;
+		var pattern = 0;
+	
+		for (var i = 0; i < 8; i++) {
+			
+			this.makeImpl(true, i);
+	
+			var lostPoint = QRUtil.getLostPoint(this);
+	
+			if (i === 0 || minLostPoint >  lostPoint) {
+				minLostPoint = lostPoint;
+				pattern = i;
+			}
+		}
+	
+		return pattern;
+	},
+	
+	createMovieClip : function(target_mc, instance_name, depth) {
+	
+		var qr_mc = target_mc.createEmptyMovieClip(instance_name, depth);
+		var cs = 1;
+	
+		this.make();
+
+		for (var row = 0; row < this.modules.length; row++) {
+			
+			var y = row * cs;
+			
+			for (var col = 0; col < this.modules[row].length; col++) {
+	
+				var x = col * cs;
+				var dark = this.modules[row][col];
+			
+				if (dark) {
+					qr_mc.beginFill(0, 100);
+					qr_mc.moveTo(x, y);
+					qr_mc.lineTo(x + cs, y);
+					qr_mc.lineTo(x + cs, y + cs);
+					qr_mc.lineTo(x, y + cs);
+					qr_mc.endFill();
+				}
+			}
+		}
+		
+		return qr_mc;
+	},
+
+	setupTimingPattern : function() {
+		
+		for (var r = 8; r < this.moduleCount - 8; r++) {
+			if (this.modules[r][6] !== null) {
+				continue;
+			}
+			this.modules[r][6] = (r % 2 === 0);
+		}
+	
+		for (var c = 8; c < this.moduleCount - 8; c++) {
+			if (this.modules[6][c] !== null) {
+				continue;
+			}
+			this.modules[6][c] = (c % 2 === 0);
+		}
+	},
+	
+	setupPositionAdjustPattern : function() {
+	
+		var pos = QRUtil.getPatternPosition(this.typeNumber);
+		
+		for (var i = 0; i < pos.length; i++) {
+		
+			for (var j = 0; j < pos.length; j++) {
+			
+				var row = pos[i];
+				var col = pos[j];
+				
+				if (this.modules[row][col] !== null) {
+					continue;
+				}
+				
+				for (var r = -2; r <= 2; r++) {
+				
+					for (var c = -2; c <= 2; c++) {
+					
+						if (Math.abs(r) === 2 || 
+                            Math.abs(c) === 2 ||
+                            (r === 0 && c === 0) ) {
+							this.modules[row + r][col + c] = true;
+						} else {
+							this.modules[row + r][col + c] = false;
+						}
+					}
+				}
+			}
+		}
+	},
+	
+	setupTypeNumber : function(test) {
+	
+		var bits = QRUtil.getBCHTypeNumber(this.typeNumber);
+        var mod;
+	
+		for (var i = 0; i < 18; i++) {
+			mod = (!test && ( (bits >> i) & 1) === 1);
+			this.modules[Math.floor(i / 3)][i % 3 + this.moduleCount - 8 - 3] = mod;
+		}
+	
+		for (var x = 0; x < 18; x++) {
+			mod = (!test && ( (bits >> x) & 1) === 1);
+			this.modules[x % 3 + this.moduleCount - 8 - 3][Math.floor(x / 3)] = mod;
+		}
+	},
+	
+	setupTypeInfo : function(test, maskPattern) {
+	
+		var data = (this.errorCorrectLevel << 3) | maskPattern;
+		var bits = QRUtil.getBCHTypeInfo(data);
+        var mod;
+	
+		// vertical		
+		for (var v = 0; v < 15; v++) {
+	
+			mod = (!test && ( (bits >> v) & 1) === 1);
+	
+			if (v < 6) {
+				this.modules[v][8] = mod;
+			} else if (v < 8) {
+				this.modules[v + 1][8] = mod;
+			} else {
+				this.modules[this.moduleCount - 15 + v][8] = mod;
+			}
+		}
+	
+		// horizontal
+		for (var h = 0; h < 15; h++) {
+	
+			mod = (!test && ( (bits >> h) & 1) === 1);
+			
+			if (h < 8) {
+				this.modules[8][this.moduleCount - h - 1] = mod;
+			} else if (h < 9) {
+				this.modules[8][15 - h - 1 + 1] = mod;
+			} else {
+				this.modules[8][15 - h - 1] = mod;
+			}
+		}
+	
+		// fixed module
+		this.modules[this.moduleCount - 8][8] = (!test);
+	
+	},
+	
+	mapData : function(data, maskPattern) {
+		
+		var inc = -1;
+		var row = this.moduleCount - 1;
+		var bitIndex = 7;
+		var byteIndex = 0;
+		
+		for (var col = this.moduleCount - 1; col > 0; col -= 2) {
+	
+			if (col === 6) col--;
+	
+			while (true) {
+	
+				for (var c = 0; c < 2; c++) {
+					
+					if (this.modules[row][col - c] === null) {
+						
+						var dark = false;
+	
+						if (byteIndex < data.length) {
+							dark = ( ( (data[byteIndex] >>> bitIndex) & 1) === 1);
+						}
+	
+						var mask = QRUtil.getMask(maskPattern, row, col - c);
+	
+						if (mask) {
+							dark = !dark;
+						}
+						
+						this.modules[row][col - c] = dark;
+						bitIndex--;
+	
+						if (bitIndex === -1) {
+							byteIndex++;
+							bitIndex = 7;
+						}
+					}
+				}
+								
+				row += inc;
+	
+				if (row < 0 || this.moduleCount <= row) {
+					row -= inc;
+					inc = -inc;
+					break;
+				}
+			}
+		}
+		
+	}
+
+};
+
+QRCode.PAD0 = 0xEC;
+QRCode.PAD1 = 0x11;
+
+QRCode.createData = function(typeNumber, errorCorrectLevel, dataList) {
+	
+	var rsBlocks = QRRSBlock.getRSBlocks(typeNumber, errorCorrectLevel);
+	
+	var buffer = new QRBitBuffer();
+	
+	for (var i = 0; i < dataList.length; i++) {
+		var data = dataList[i];
+		buffer.put(data.mode, 4);
+		buffer.put(data.getLength(), QRUtil.getLengthInBits(data.mode, typeNumber) );
+		data.write(buffer);
+	}
+
+	// calc num max data.
+	var totalDataCount = 0;
+	for (var x = 0; x < rsBlocks.length; x++) {
+		totalDataCount += rsBlocks[x].dataCount;
+	}
+
+	if (buffer.getLengthInBits() > totalDataCount * 8) {
+		throw new Error("code length overflow. (" + 
+            buffer.getLengthInBits() + 
+            ">" +  
+            totalDataCount * 8 + 
+            ")");
+	}
+
+	// end code
+	if (buffer.getLengthInBits() + 4 <= totalDataCount * 8) {
+		buffer.put(0, 4);
+	}
+
+	// padding
+	while (buffer.getLengthInBits() % 8 !== 0) {
+		buffer.putBit(false);
+	}
+
+	// padding
+	while (true) {
+		
+		if (buffer.getLengthInBits() >= totalDataCount * 8) {
+			break;
+		}
+		buffer.put(QRCode.PAD0, 8);
+		
+		if (buffer.getLengthInBits() >= totalDataCount * 8) {
+			break;
+		}
+		buffer.put(QRCode.PAD1, 8);
+	}
+
+	return QRCode.createBytes(buffer, rsBlocks);
+};
+
+QRCode.createBytes = function(buffer, rsBlocks) {
+
+	var offset = 0;
+	
+	var maxDcCount = 0;
+	var maxEcCount = 0;
+	
+	var dcdata = new Array(rsBlocks.length);
+	var ecdata = new Array(rsBlocks.length);
+	
+	for (var r = 0; r < rsBlocks.length; r++) {
+
+		var dcCount = rsBlocks[r].dataCount;
+		var ecCount = rsBlocks[r].totalCount - dcCount;
+
+		maxDcCount = Math.max(maxDcCount, dcCount);
+		maxEcCount = Math.max(maxEcCount, ecCount);
+		
+		dcdata[r] = new Array(dcCount);
+		
+		for (var i = 0; i < dcdata[r].length; i++) {
+			dcdata[r][i] = 0xff & buffer.buffer[i + offset];
+		}
+		offset += dcCount;
+		
+		var rsPoly = QRUtil.getErrorCorrectPolynomial(ecCount);
+		var rawPoly = new QRPolynomial(dcdata[r], rsPoly.getLength() - 1);
+
+		var modPoly = rawPoly.mod(rsPoly);
+		ecdata[r] = new Array(rsPoly.getLength() - 1);
+		for (var x = 0; x < ecdata[r].length; x++) {
+            var modIndex = x + modPoly.getLength() - ecdata[r].length;
+			ecdata[r][x] = (modIndex >= 0)? modPoly.get(modIndex) : 0;
+		}
+
+	}
+	
+	var totalCodeCount = 0;
+	for (var y = 0; y < rsBlocks.length; y++) {
+		totalCodeCount += rsBlocks[y].totalCount;
+	}
+
+	var data = new Array(totalCodeCount);
+	var index = 0;
+
+	for (var z = 0; z < maxDcCount; z++) {
+		for (var s = 0; s < rsBlocks.length; s++) {
+			if (z < dcdata[s].length) {
+				data[index++] = dcdata[s][z];
+			}
+		}
+	}
+
+	for (var xx = 0; xx < maxEcCount; xx++) {
+		for (var t = 0; t < rsBlocks.length; t++) {
+			if (xx < ecdata[t].length) {
+				data[index++] = ecdata[t][xx];
+			}
+		}
+	}
+
+	return data;
+
+};
+
+
+return {QRCode:QRCode,L:QRErrorCorrectLevel};})();
+</script>
+<script>
+{
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ds=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const today=()=>ds(new Date());
+const ago=n=>{const d=new Date();d.setDate(d.getDate()-n);return ds(d)};
+const fmt=d=>d?`${d.slice(8,10)}.${d.slice(5,7)}.${d.slice(0,4)}`:'–';
+const diff=(a,b)=>Math.round((Date.parse(b||today())-Date.parse(a))/864e5);
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const inFrame=(()=>{try{return self!==top}catch(e){return true}})();
+
+/* ---------- Speicher (IndexedDB, Fallback: Arbeitsspeicher) ---------- */
+const mem=new Map();let idb=null;
+const openDB=()=>new Promise(res=>{try{const r=indexedDB.open('gebietsverwaltung',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>{idb=r.result;res()};r.onerror=()=>res()}catch(e){res()}});
+const tx=(mode,fn)=>new Promise(res=>{try{const t=idb.transaction('kv',mode);const q=fn(t.objectStore('kv'));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>res(undefined)}catch(e){res(undefined)}});
+const dbGet=async k=>idb?((await tx('readonly',s=>s.get(k)))??mem.get(k)):mem.get(k);
+const dbSet=(k,v)=>{mem.set(k,v);return idb?tx('readwrite',s=>s.put(v,k)):Promise.resolve()};
+const dbDel=k=>{mem.delete(k);return idb?tx('readwrite',s=>s.delete(k)):Promise.resolve()};
+const imgCache={};
+const getImg=async id=>imgCache[id]||(imgCache[id]=await dbGet('img:'+id));
+
+const CAT={v:'Verkündiger',h:'Hilfspionier',p:'Pionier'};
+const KINDS=()=>[...new Set(['Einladung Kongress','Gedächtnismahl',...(Array.isArray(S.settings.kinds)?S.settings.kinds:[])])];
+const blank=()=>({v:1,mode:'aufseher',me:{pid:'',name:''},settings:{name:'',ga:'',days:120,theme:'auto'},pubs:[],terrs:[],mine:[],sample:false,gaOk:false});
+const normRows=a=>(Array.isArray(a)?a:[]).map(r=>({s:String(r.s||''),n:String(r.n||''),name:String(r.name||''),note:String(r.note||''),st:ST[r.st]?r.st:'offen'}));
+const normalize=s=>{const b=blank();s=s&&typeof s==='object'?s:{};b.settings={...b.settings,...(s.settings||{})};b.sample=!!s.sample;
+ b.mode=['aufseher','verk',''].includes(s.mode)?s.mode:'aufseher';b.gaOk=s.gaOk!==undefined?!!s.gaOk:b.mode==='aufseher';b.me={pid:String(s.me?.pid||''),name:String(s.me?.name||'')};
+ b.mine=(Array.isArray(s.mine)?s.mine:[]).map(m=>({id:String(m.id||uid()),nr:String(m.nr??''),name:String(m.name||''),size:String(m.size||''),homes:m.homes||'',note:String(m.note||''),img:!!m.img,out:String(m.out||''),back:String(m.back||''),from:String(m.from||''),cong:String(m.cong||''),k:String(m.k||''),days:+m.days||120,rows:normRows(m.rows)}));
+ b.pubs=(Array.isArray(s.pubs)?s.pubs:[]).map(p=>({id:String(p.id||uid()),name:String(p.name||''),phone:String(p.phone||''),note:String(p.note||''),cat:CAT[p.cat]?p.cat:'v'}));
+ b.terrs=(Array.isArray(s.terrs)?s.terrs:[]).map(t=>({id:String(t.id||uid()),nr:String(t.nr??''),name:String(t.name||''),size:String(t.size||''),homes:t.homes||'',note:String(t.note||''),img:!!t.img,
+  rows:(Array.isArray(t.rows)?t.rows:[]).map(r=>({s:r.s||'',n:r.n||'',name:r.name||'',note:r.note||'',st:r.st||'offen'})),
+  log:(Array.isArray(t.log)?t.log:[]).map(l=>({pid:String(l.pid||''),out:String(l.out||''),back:String(l.back||''),k:String(l.k||'')}))}));return b};
+
+function sample(){const s=blank();s.sample=true;s.mode='';s.gaOk=false;s.settings.name='Beispiel-Versammlung';
+ const nm=['Anna Becker','Jonas Weber','Maria Schulz','Tobias Klein','Lena Hoffmann'],ph=['0151 2034 118','0160 4471 902','0172 9930 245','0157 3368 410','0176 5102 773'];
+ s.pubs=nm.map((n,i)=>({id:uid()+i,name:n,phone:ph[i],note:'',cat:['p','v','h','v','v'][i]}));const P=s.pubs.map(p=>p.id);
+ const tn=['Altstadt Nord','Am Bahnhof','Gartenstadt','Lindenallee','Mühlbach','Sonnenhang','Feldweg-Siedlung','Industriegebiet Ost'],sz=['Mittel','Klein','Groß','Mittel','Klein','Groß','Mittel','Klein'],hh=[140,60,260,120,75,230,150,40];
+ s.terrs=tn.map((n,i)=>({id:uid()+'t'+i,nr:String(i+1),name:n,size:sz[i],homes:hh[i],note:'',img:false,rows:[],log:[]}));
+ const L=(i,a)=>s.terrs[i].log=a;
+ L(0,[{pid:P[0],out:ago(20),back:''},{pid:P[2],out:ago(200),back:ago(110)}]);L(1,[{pid:P[1],out:ago(150),back:''}]);
+ L(2,[{pid:P[3],out:ago(45),back:''}]);L(3,[{pid:P[4],out:ago(90),back:ago(12)}]);L(5,[{pid:P[0],out:ago(8),back:''}]);
+ s.terrs[0].rows=[{s:'Kirchgasse',n:'4',name:'',note:'Bitte nicht besuchen',st:'nicht'},{s:'Kirchgasse',n:'11',name:'Fam. Roth',note:'Rückbesuch',st:'besucht'},{s:'Marktplatz',n:'2',name:'',note:'Klingel defekt',st:'offen'}];
+ return s}
+
+let S=blank(),saveT;
+const save=()=>{clearTimeout(saveT);saveT=setTimeout(()=>dbSet('state',JSON.parse(JSON.stringify(S))),150)};
+
+/* ---------- Helfer ---------- */
+const T=id=>S.terrs.find(t=>t.id===id),P=id=>S.pubs.find(p=>p.id===id);
+const pname=id=>P(id)?.name||'(gelöscht)';
+const cur=t=>t.log.find(l=>!l.back);
+const stat=t=>{const c=cur(t);return !c?'frei':diff(c.out)>S.settings.days?'ueber':'aus'};
+const SL={frei:'Frei',aus:'Ausgegeben',ueber:'Überfällig'};
+const byNr=(a,b)=>a.nr.localeCompare(b.nr,'de',{numeric:true});
+const byName=(a,b)=>a.name.localeCompare(b.name,'de');
+const holding=pid=>S.terrs.filter(t=>cur(t)?.pid===pid).sort(byNr);
+const pill=t=>{const s=stat(t);return `<span class="pill ${s}">${SL[s]}</span>`};
+const tname=t=>t.name||'Gebiet '+t.nr;
+const sub=t=>{const c=cur(t);if(c)return `${esc(pname(c.pid))} · seit ${fmt(c.out)} (${diff(c.out)} Tage)${c.k?' · '+esc(c.k):''}`;const l=t.log[0];return l?`Zurück seit ${fmt(l.back)} (${diff(l.back)} Tage)`:'Noch nie bearbeitet'};
+const rowT=t=>`<a class="item" href="#gebiet-${esc(t.id)}"><span class="nr">${esc(t.nr)}</span><span class="grow"><b>${esc(tname(t))}</b><small>${sub(t)}</small></span>${pill(t)}</a>`;
+const initials=n=>n.split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase()||'?';
+let toastT;const toast=m=>{const e=$('#toast');e.textContent=m;e.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>e.hidden=true,3200)};
+
+/* ---------- Ansichten ---------- */
+const topo=`<svg class="topo" viewBox="0 0 400 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g fill="none" style="stroke:var(--t1)" stroke-width="1.3" opacity=".45">${[0,16,32,48,64,80].map(o=>`<path d="M-20 ${200-o} C70 ${150-o} 120 ${215-o} 210 ${170-o} S340 ${110-o} 430 ${140-o}"/>`).join('')}${[0,14,28].map(o=>`<ellipse cx="330" cy="60" rx="${70-o*1.8}" ry="${36-o}"/>`).join('')}</g><g fill="none" style="stroke:var(--t2)" stroke-width="1" opacity=".3"><path d="M-10 40 C60 20 110 70 180 40 S300 10 420 30"/><path d="M-10 60 C60 40 110 90 180 60 S300 30 420 50"/></g><path d="M20 210 C90 160 150 140 210 120 S300 70 360 64" fill="none" style="stroke:var(--t3)" stroke-width="2.5" stroke-dasharray="6 6" opacity=".8"/><circle cx="360" cy="64" r="5" style="fill:var(--t3)"/></svg>`;
+
+function rStart(){const c={frei:0,aus:0,ueber:0};S.terrs.forEach(t=>c[stat(t)]++);
+ const over=S.terrs.filter(t=>stat(t)==='ueber').sort((a,b)=>diff(cur(b).out)-diff(cur(a).out));
+ const ev=[];S.terrs.forEach(t=>t.log.forEach(l=>{ev.push({t,l,d:l.out,ty:'Ausgabe'});if(l.back)ev.push({t,l,d:l.back,ty:'Eingabe'})}));ev.sort((a,b)=>b.d.localeCompare(a.d));
+ return `${S.sample?`<div class="note"><span>Du siehst Beispieldaten zum Ausprobieren.</span><button data-act="remove-sample">Beispieldaten löschen</button></div>`:''}
+<section class="hero">${topo}<div class="in"><p class="kicker">${esc(S.settings.name||'Gebietsverwaltung')}</p><h1>Gebiete</h1>
+<div class="stats"><div><b>${c.frei}</b>frei</div><div><b>${c.aus+c.ueber}</b>ausgegeben</div><div class="${c.ueber?'warn':''}"><b>${c.ueber}</b>überfällig</div></div>
+<button class="scan" data-act="scan"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 8V4h4M17 4h4v4M21 16v4h-4M7 20H3v-4"/><path d="M7 8h3v3H7zM14 8h3v3h-3zM7 13h3v3H7zM14 14h3"/></svg>QR-Code scannen</button>
+<div class="two"><button data-act="ausgabe">Ausgabe</button><button data-act="eingabe">Eingabe</button></div></div></section>
+<section class="pad">${over.length?`<h2>Überfällig (über ${S.settings.days} Tage)</h2>${over.map(rowT).join('')}`:''}
+<h2>Letzte Vorgänge</h2>${ev.slice(0,8).map(e=>`<a class="item" href="#gebiet-${esc(e.t.id)}"><span class="nr">${esc(e.t.nr)}</span><span class="grow"><b>${e.ty} · ${esc(tname(e.t))}</b><small>${esc(pname(e.l.pid))} · ${fmt(e.d)}${e.l.k?' · '+esc(e.l.k):''}</small></span></a>`).join('')||'<p class="muted">Noch keine Vorgänge. Lege Gebiete und Verkündiger an, dann geht es los.</p>'}</section>`}
+
+let gq='',gf='alle';
+function gebList(){let L=S.terrs.slice().sort(byNr);
+ if(gf!=='alle')L=L.filter(t=>gf==='aus'?stat(t)!=='frei':stat(t)===gf);
+ if(gq){const q=gq.toLowerCase();L=L.filter(t=>`${t.nr} ${t.name} ${cur(t)?pname(cur(t).pid):''}`.toLowerCase().includes(q))}
+ if(!S.terrs.length)return '<p class="muted empty">Noch keine Gebiete. Tippe auf „+ Gebiet“, um das erste anzulegen.</p>';
+ return L.map(rowT).join('')||'<p class="muted empty">Keine Gebiete gefunden.</p>'}
+const rGebiete=()=>`<section class="pad"><div class="head"><h1>Gebiete</h1><span class="actions" style="margin:0;flex-wrap:nowrap"><button data-act="imp-open">Hochladen</button><button class="primary" data-act="new-terr">+ Gebiet</button></span></div>
+<input id="gq" type="search" placeholder="Suchen: Nummer, Name, Verkündiger" value="${esc(gq)}" aria-label="Gebiete suchen">
+<div class="chips">${[['alle','Alle'],['frei','Frei'],['aus','Ausgegeben'],['ueber','Überfällig']].map(([k,l])=>`<button data-act="gf" data-k="${k}" class="${gf===k?'on':''}">${l}</button>`).join('')}</div>
+<div id="list">${gebList()}</div></section>`;
+
+const ST={offen:'Offen',besucht:'Besucht',nicht:'Nicht besuchen'};
+function tableHTML(t){
+ const rows=t.rows.map((r,i)=>`<tr><td><select data-cell="${i}:st" aria-label="Status">${Object.entries(ST).map(([k,l])=>`<option value="${k}" ${r.st===k?'selected':''}>${l}</option>`).join('')}</select></td>${['s','n','name','note'].map(f=>`<td><input data-cell="${i}:${f}" value="${esc(r[f])}" aria-label="${{s:'Straße',n:'Hausnummer',name:'Name',note:'Bemerkung'}[f]}"></td>`).join('')}<td><button class="x" data-act="del-row" data-i="${i}" aria-label="Zeile löschen">×</button></td></tr>`).join('');
+ return `<h2>Bearbeitungstabelle</h2><p class="muted small" style="margin-top:-6px">Adressen und Hinweise für dieses Gebiet. Wird beim Tippen gespeichert.</p>
+${t.rows.length?`<div class="scroll"><table class="grid"><thead><tr><th>Status</th><th>Straße</th><th>Nr.</th><th>Name</th><th>Bemerkung</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`:''}
+<button data-act="add-row" style="margin-top:8px">+ Zeile hinzufügen</button>`}
+function rGebiet(t){const c=cur(t);
+ const rows=t.rows.map((r,i)=>`<tr>${['s','n','name','note'].map(f=>`<td><input data-cell="${i}:${f}" value="${esc(r[f])}" aria-label="${{s:'Straße',n:'Hausnummer',name:'Name',note:'Bemerkung'}[f]}"></td>`).join('')}<td><select data-cell="${i}:st" aria-label="Status">${Object.entries(ST).map(([k,l])=>`<option value="${k}" ${r.st===k?'selected':''}>${l}</option>`).join('')}</select></td><td><button class="x" data-act="del-row" data-i="${i}" aria-label="Zeile löschen">×</button></td></tr>`).join('');
+ const hist=t.log.map((l,i)=>`<tr><td>${esc(pname(l.pid))}</td><td>${esc(l.k||'Normal')}</td><td>${fmt(l.out)}</td><td>${l.back?fmt(l.back):'<b>läuft</b>'}</td><td>${diff(l.out,l.back||undefined)}</td><td><button class="x" data-act="del-log" data-i="${i}" aria-label="Eintrag löschen">×</button></td></tr>`).join('');
+ return `<section class="map">${t.img?`<img id="mapimg" data-act="zoom" alt="Karte von Gebiet ${esc(t.nr)}">`:`<div class="nomap"><button data-act="edit-terr" data-id="${esc(t.id)}">Karte (PDF oder JPG) hinzufügen</button></div>`}</section>
+<section class="pad"><a href="#gebiete" class="backl">← Alle Gebiete</a>
+<div class="titlerow"><span class="nr big">${esc(t.nr)}</span><div class="grow"><h1>${esc(tname(t))}</h1><p class="muted" style="margin:4px 0 0">${[t.size&&'Größe: '+esc(t.size),t.homes&&esc(t.homes)+' Haushalte'].filter(Boolean).join(' · ')||'Keine Größe angegeben'}</p></div>${pill(t)}</div>
+<div class="status">${c?`Bei <b>${esc(pname(c.pid))}</b> seit ${fmt(c.out)} · ${diff(c.out)} Tage${c.k?' · als '+esc(c.k):''}`:t.log[0]?`Frei · zuletzt zurück am ${fmt(t.log[0].back)} von ${esc(pname(t.log[0].pid))}`:'Frei · noch nie bearbeitet'}</div>
+${t.note?`<p>${esc(t.note)}</p>`:''}
+<div class="actions"><button class="primary" data-act="vorgang" data-id="${esc(t.id)}">${c?'Eingabe / erneut ausgeben':'Ausgeben'}</button>${c?`<button data-act="send" data-id="${esc(t.id)}">An Verkündiger senden</button>`:''}<button data-act="edit-terr" data-id="${esc(t.id)}">Bearbeiten</button><button data-act="qr" data-id="${esc(t.id)}">QR-Code</button>${t.img?`<button data-act="map-jpg" data-id="${esc(t.id)}">Karte als JPG</button>`:''}</div>
+${tableHTML(t)}
+<h2>Verlauf</h2>${hist?`<table class="hist stack"><thead><tr><th>Verkündiger</th><th>Bearbeitet als</th><th>Ausgegeben</th><th>Zurück</th><th>Tage</th><th></th></tr></thead><tbody>${hist}</tbody></table>`:'<p class="muted">Noch keine Ausgabe.</p>'}</section>`}
+
+let pq='',pf='alle';
+const catTag=p=>p.cat&&p.cat!=='v'?`<span class="cat ${p.cat}">${CAT[p.cat]}</span>`:'';
+function pubList(){if(!S.pubs.length)return '<p class="muted empty">Noch keine Verkündiger. Tippe auf „+ Verkündiger“.</p>';
+ const q=pq.toLowerCase();const L=S.pubs.slice().sort(byName).filter(p=>(pf==='alle'||p.cat===pf)&&(!q||`${p.name} ${p.phone} ${CAT[p.cat]}`.toLowerCase().includes(q)));
+ return L.map(p=>{const h=holding(p.id);return `<button class="item" data-act="edit-pub" data-id="${esc(p.id)}"><span class="ava">${esc(initials(p.name))}</span><span class="grow"><b>${esc(p.name)} ${catTag(p)}</b><small>${p.phone?esc(p.phone):'Keine Telefonnummer'}</small></span><span class="has">${h.length?h.map(t=>`<span class="tag">${esc(t.nr)}</span>`).join(''):'<span class="muted small">kein Gebiet</span>'}</span></button>`}).join('')||'<p class="muted empty">Niemand gefunden.</p>'}
+const rVerk=()=>`<section class="pad"><div class="head"><h1>Verkündiger</h1><button class="primary" data-act="new-pub">+ Verkündiger</button></div>
+<input id="pq" type="search" placeholder="Suchen: Name oder Telefon" value="${esc(pq)}" aria-label="Verkündiger suchen"><div class="chips">${[['alle','Alle'],['v','Verkündiger'],['h','Hilfspioniere'],['p','Pioniere']].map(([k,l])=>`<button data-act="pf" data-k="${k}" class="${pf===k?'on':''}">${l} <span>${k==='alle'?S.pubs.length:S.pubs.filter(p=>p.cat===k).length}</span></button>`).join('')}</div><p class="muted small">Rechts: Gebiete, die die Person gerade hat.</p><div id="plist">${pubList()}</div></section>`;
+
+function rEinst(){const s=S.settings;return `<section class="pad"><div class="head"><h1>Einstellungen</h1></div>
+<h2>Modus</h2><div class="status">${S.mode==='verk'?'<b>Verkündiger:</b> Du empfängst Gebiete von deinem Gruppenaufseher und gibst sie zurück.':'<b>Admin (Gruppenaufseher):</b> Du verwaltest die Gebiete und gibst sie an Verkündiger aus.'}</div><button data-act="switch-mode">${S.mode==='verk'?'Admin-Zugang':'Zur Verkündiger-Ansicht wechseln'}</button>${S.gaOk?' <button data-act="ga-change">Admin-Code ändern</button> <button class="danger" data-act="ga-lock">Admin sperren</button>':''}
+<h2>Allgemein</h2>
+${S.mode==='verk'?`<label>Dein Name<input data-me="name" value="${esc(S.me.name)}" placeholder="so sieht dich dein Gruppenaufseher"></label>`:`<label>Name der Versammlung<input data-set="name" value="${esc(s.name)}" placeholder="wird auf der Startseite angezeigt"></label>
+<label>Dein Name (Gruppenaufseher)<input data-set="ga" value="${esc(s.ga)}" placeholder="wird den Verkündigern angezeigt"></label>
+<label>Überfällig nach (Tagen)<input data-set="days" type="number" min="1" inputmode="numeric" value="${esc(s.days)}"></label>
+<label>Eigene Kategorien für „Bearbeitet als“<textarea id="kinds" rows="3" placeholder="eine pro Zeile">${esc((Array.isArray(s.kinds)?s.kinds:[]).join('\n'))}</textarea></label><p class="muted small">Einladung Kongress und Gedächtnismahl sind immer dabei.</p>`}
+<h2>Aussehen</h2>${lookHTML()}
+<h2>Ohne Internet</h2><p>Alle Daten liegen nur auf diesem Gerät, nichts wird ins Internet geschickt. Nach dem ersten Öffnen läuft die App komplett offline.</p><p id="offl" class="status"></p>
+<h2>App installieren</h2><p>Lege die Gebietsverwaltung als App auf deinen Startbildschirm. Sie startet dann ohne Browserleiste.</p>
+
+<button class="primary" data-act="install">App installieren</button><p id="instHint" class="muted small"></p>
+${S.mode==='verk'?'':`<h2>QR-Codes</h2><p>Jedes Gebiet hat einen eigenen QR-Code. Druck ihn aus und kleb ihn auf die Gebietskarte.</p><a class="btn" href="#qr-karten">Alle QR-Codes anzeigen</a>`}
+<h2>Daten &amp; Backup</h2><p class="muted small">Alle Daten bleiben nur auf diesem Gerät. Mach regelmäßig ein Backup, besonders vor einem Handywechsel.</p>
+<div class="actions"><button data-act="export">Backup speichern</button><label class="btn" style="margin:0">Backup laden<input type="file" id="imp" accept="application/json,.json" hidden></label><button data-act="copy-backup">Backup kopieren</button></div>
+<h2>Alles zurücksetzen</h2><button class="danger" data-act="wipe">Alle Daten löschen</button>
+<p class="muted small" style="margin-top:28px">Gebietsverwaltung 1.0 · ${S.terrs.length} Gebiete · ${S.pubs.length} Verkündiger</p></section>`}
+
+const qrSvgText=(txt,l)=>{const Q=window.QRCodeLib;const q=new Q.QRCode(-1,Q.L[l||'M']);q.addData(txt);q.make();const n=q.getModuleCount(),m=2;let d='';for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))d+=`M${c+m} ${r+m}h1v1h-1z`;return `<svg viewBox="0 0 ${n+2*m} ${n+2*m}" shape-rendering="crispEdges" role="img" aria-label="QR-Code"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#000"/></svg>`};
+const qrSvg=t=>qrSvgText('GEBIET:'+t.nr);
+const qrCard=t=>`<div class="qrc">${qrSvg(t)}<b>${esc(t.nr)}</b><span>${esc(t.name)}</span></div>`;
+const rQrAll=()=>`<section class="pad"><a href="#einstellungen" class="backl">← Einstellungen</a><div class="head"><h1>QR-Codes</h1><button class="primary" data-act="print-all">Alle drucken</button></div>
+<p class="muted small">Inhalt jedes Codes: „GEBIET:“ plus Gebietsnummer. Scannen öffnet direkt Ausgabe / Eingabe.</p>
+<div class="qrgrid">${S.terrs.slice().sort(byNr).map(qrCard).join('')||'<p class="muted">Noch keine Gebiete.</p>'}</div></section>`;
+
+/* ---------- Router ---------- */
+const views={start:rStart,gebiete:rGebiete,verkuendiger:rVerk,einstellungen:rEinst,'qr-karten':rQrAll};
+let curT=null;
+function render(){const h=location.hash.slice(1)||'start';curT=null;let html,tab=h;
+ $('nav').classList.toggle('v',S.mode==='verk');$('nav').hidden=!S.mode;
+ if(!S.mode){html=rWelcome();tab='start'}
+ else if(S.mode==='verk'){if(h.startsWith('gebiet-')&&(curT=S.mine.find(m=>m.id===h.slice(7))))html=rVGebiet(curT);else if(h==='einstellungen')html=rEinst();else{html=rVStart();tab='start'}}
+ else if(h.startsWith('gebiet-')){curT=T(h.slice(7));html=curT?rGebiet(curT):rGebiete();tab='gebiete'}
+ else if(h==='qr-karten'){html=rQrAll();tab='einstellungen'}
+ else{if(!views[h])tab='start';html=views[tab]()}
+ $('#view').innerHTML=html;$$('nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+tab));
+ {const h=$('#herothumb');if(h)getImg('__hero').then(u=>{if(u)h.src=u})}
+ const o=$('#offl');if(o)o.textContent=inFrame?'In der Claude-Vorschau nicht verfügbar – erst in der Version auf GitHub Pages.':navigator.serviceWorker?.controller?'✓ Offline bereit: Die App funktioniert jetzt auch ohne Internet.':'Wird eingerichtet … Öffne die App einmal neu, dann ist sie offline bereit.';
+ if(curT?.img)getImg(curT.id).then(u=>{const i=$('#mapimg');if(u&&i)i.src=u})}
+
+/* ---------- Bottom-Sheet & Dialoge ---------- */
+let pending=null;
+function sheet(html){$('#sheet .body').innerHTML=html;$('#sheet').hidden=false;document.body.classList.add('lock');const f=$('#sheet .body input:not([type=file]),#sheet .body select');if(f&&matchMedia('(pointer:fine)').matches)f.focus()}
+function closeSheet(){$('#sheet').hidden=true;document.body.classList.remove('lock');stopCam();pending=null;pendingImg=null}
+function ask(msg,ok,fn){sheet(`<h2>Sicher?</h2><p>${esc(msg)}</p><div class="actions"><button class="primary" data-act="ok">${esc(ok)}</button><button data-act="close">Abbrechen</button></div>`);pending=fn}
+
+/* ---------- Ausgabe / Eingabe ---------- */
+let vmode='',vpre='',vwish=null;
+function vorgang(id,mode,ppid,wish){vmode=mode||'';vpre=ppid||'';vwish=wish??null;
+ const list=S.terrs.slice().sort(byNr).filter(t=>mode==='aus'?!cur(t):mode==='ein'?!!cur(t):true);
+ if(!S.terrs.length){toast('Lege zuerst ein Gebiet an.');location.hash='#gebiete';return}
+ if(!list.length){toast(mode==='aus'?'Kein freies Gebiet vorhanden.':'Gerade ist kein Gebiet ausgegeben.');return}
+ const t=(id&&list.find(x=>x.id===id))||list[0],c=cur(t);
+ const pubs=S.pubs.slice().sort(byName);
+ const pre=vpre&&!c?vpre:c?c.pid:t.log[0]?.pid;
+ sheet(`<h2>${mode==='aus'?'Ausgabe':mode==='ein'?'Eingabe':'Ausgabe / Eingabe'}</h2>${vpre?`<div class="status">Anfrage von <b>${esc(pname(vpre))}</b>${vwish?`: „${esc(vwish)}“`:''}</div>`:''}
+<label>Gebiet<select id="vt">${list.map(x=>`<option value="${esc(x.id)}" ${x===t?'selected':''}>${esc(x.nr)} – ${esc(x.name)} (${SL[stat(x)]})</option>`).join('')}</select></label>${t.img?'<div id="vmap" class="prev"></div>':''}
+<div class="status">${c?`Ausgegeben an <b>${esc(pname(c.pid))}</b> am ${fmt(c.out)} · ${diff(c.out)} Tage`:`Gebiet ist frei.${t.log[0]?` Zuletzt bei ${esc(pname(t.log[0].pid))}.`:''}`}</div>
+<label>Datum<input id="vd" type="date" value="${today()}"></label>
+${pubs.length?`<label>Verkündiger${c?' (für erneute Ausgabe)':''}<select id="vp">${pubs.map(p=>`<option value="${esc(p.id)}" ${p.id===pre?'selected':''}>${esc(p.name)}${p.cat!=='v'?' ('+CAT[p.cat]+')':''}</option>`).join('')}</select></label>`:'<p class="muted">Noch keine Verkündiger angelegt.</p>'}
+${pubs.length?`<label>Bearbeitet als${c?' (für erneute Ausgabe)':''}<select id="vk"><option value="">Normal</option>${KINDS().map(k=>`<option value="${esc(k)}">${esc(k)}</option>`).join('')}<option value="+">Eigene Kategorie …</option></select></label><label id="vkxl" style="display:none">Eigene Kategorie<input id="vkx" placeholder="z. B. Sonderaktion"></label>`:''}
+<div class="actions">${c?`<button class="primary" data-act="do-ein" data-id="${esc(t.id)}">Eingabe (zurückgeben)</button>${pubs.length?`<button data-act="do-erneut" data-id="${esc(t.id)}">Erneut ausgeben</button>`:''}`:pubs.length?`<button class="primary" data-act="do-aus" data-id="${esc(t.id)}">Ausgeben</button>`:'<button class="primary" data-act="new-pub">+ Verkündiger anlegen</button>'}</div>
+${c?'<p class="muted small">„Erneut ausgeben“ schließt die laufende Bearbeitung zum Datum ab und gibt das Gebiet sofort wieder aus – an die gewählte Person.</p>':''}`);
+ if(t.img)getImg(t.id).then(u=>{const e=$('#vmap');if(u&&e&&$('#vt')?.value===t.id){const i=new Image();i.src=u;i.alt='Karte von Gebiet '+t.nr;e.replaceChildren(i)}})}
+function doV(act,id){const t=T(id);if(!t)return;const d=$('#vd').value||today(),pid=$('#vp')?.value,c=cur(t),kv=$('#vk')?.value||'',k=kv==='+'?($('#vkx')?.value.trim()||''):kv;
+ if(kv==='+'&&!k){toast('Bitte eine eigene Kategorie eingeben.');return}
+ if(kv==='+'&&!KINDS().includes(k))S.settings.kinds=[...(Array.isArray(S.settings.kinds)?S.settings.kinds:[]),k];
+ if(act==='do-aus'){if(!pid)return;t.log.unshift({pid,out:d,back:'',k});toast(`Gebiet ${t.nr} an ${pname(pid)} ausgegeben.`)}
+ else{if(d<c.out){toast('Das Datum liegt vor der Ausgabe.');return}c.back=d;
+  if(act==='do-erneut'){t.log.unshift({pid,out:d,back:'',k});toast(`Gebiet ${t.nr} erneut an ${pname(pid)} ausgegeben.`)}else toast(`Gebiet ${t.nr} zurückgenommen.`)}
+ save();render();if(act==='do-ein')closeSheet();else sendAssign(t)}
+
+/* ---------- QR scannen ---------- */
+let stream=null,raf=0,det;
+function stopCam(){clearTimeout(raf);if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}}
+async function getDet(){if(det!==undefined)return det;det=null;try{if('BarcodeDetector' in window&&(await BarcodeDetector.getSupportedFormats()).includes('qr_code'))det=new BarcodeDetector({formats:['qr_code']})}catch(e){}return det}
+function loadJsQR(){if(window.jsQR)return Promise.resolve(true);return new Promise(res=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js';s.onload=()=>res(!!window.jsQR);s.onerror=()=>res(false);document.head.append(s);setTimeout(()=>res(!!window.jsQR),6000)})}
+async function readQR(src,cv,both){const d=await getDet();if(d){try{const r=await d.detect(src);if(r[0])return r[0].rawValue}catch(e){}if(!window.jsQR)return null}
+ if(!window.jsQR&&!(await loadJsQR()))return undefined;const x=cv.getContext('2d',{willReadFrequently:true});const r=jsQR(x.getImageData(0,0,cv.width,cv.height).data,cv.width,cv.height,{inversionAttempts:both?'attemptBoth':'dontInvert'});return r&&r.data}
+function found(txt){if(isPacket(txt)){receive(txt);return true}const m=/^GEBIET:(.+)$/i.exec(String(txt).trim()),nr=(m?m[1]:String(txt)).trim();
+ if(S.mode==='verk'){const mm=S.mine.filter(x=>x.nr.toLowerCase()===nr.toLowerCase()).sort((a,b)=>!!a.back-!!b.back)[0];if(mm){stopCam();closeSheet();location.hash='#gebiet-'+mm.id;return true}toast('Scanne den Code, den dir dein Gruppenaufseher zeigt.');return false}const t=S.terrs.find(x=>x.nr.toLowerCase()===nr.toLowerCase());
+ if(!t){toast(`Gebiet „${nr}“ nicht gefunden.`);return false}stopCam();vorgang(t.id);return true}
+async function scan(){sheet(`<h2>QR-Code scannen</h2><div class="cam"><video id="cv" playsinline muted></video><div class="frame"></div><p id="camMsg">Kamera wird gestartet …</p></div>
+<label class="btn" style="width:100%;margin:0">Foto vom QR-Code aufnehmen<input id="qrfile" type="file" accept="image/*" capture="environment" hidden></label>
+<label class="btn" style="width:100%;margin:8px 0 0">Datei öffnen (Gebiet, Rückgabe, Anfrage)<input id="gvfile" type="file" accept="application/json,.json" hidden></label>
+<div class="row"><input id="qrnr" placeholder="Gebietsnummer oder kopierter Code" aria-label="Gebietsnummer oder Code"><button data-act="qr-nr">Öffnen</button></div>`);
+ const msg=t=>{const e=$('#camMsg');if(e)e.textContent=t};
+ if(!(await getDet())&&!(await loadJsQR())){$('.cam').classList.add('off');msg('Dieses Gerät kann ohne Internet keine QR-Codes lesen. Gib die Gebietsnummer ein.');return}
+ try{const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});if($('#sheet').hidden||!$('#cv')){s.getTracks().forEach(t=>t.stop());return}
+  stream=s;const v=$('#cv');v.srcObject=s;await v.play();msg('Halte den QR-Code in den Rahmen.');
+  const cv=document.createElement('canvas');
+  const tick=async()=>{if(!stream)return;if(v.readyState>=2&&v.videoWidth){const k=Math.min(1,640/Math.max(v.videoWidth,v.videoHeight));cv.width=v.videoWidth*k|0;cv.height=v.videoHeight*k|0;cv.getContext('2d',{willReadFrequently:true}).drawImage(v,0,0,cv.width,cv.height);
+   const r=await readQR(det?v:cv,cv);if(r&&found(r))return}if(stream)raf=setTimeout(tick,120)};tick()}
+ catch(e){stopCam();const c=$('.cam');if(c)c.classList.add('off');msg(inFrame?'Live-Kamera geht in der Vorschau nicht. Nimm ein Foto vom QR-Code auf oder gib die Nummer ein.':'Kein Kamerazugriff. Erlaube die Kamera oder nimm ein Foto auf.')}}
+function decodeFile(file){const u=URL.createObjectURL(file),im=new Image();im.onload=async()=>{const k=Math.min(1,1400/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k|0;c.height=im.height*k|0;c.getContext('2d',{willReadFrequently:true}).drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);
+ const r=await readQR(c,c,true);if(r)found(r);else toast(r===undefined?'QR-Leser ohne Internet nicht verfügbar – gib die Nummer ein.':'Kein QR-Code im Foto erkannt. Versuch es näher und schärfer.')};im.onerror=()=>toast('Bild konnte nicht gelesen werden.');im.src=u}
+
+/* ---------- Gebiete anlegen ---------- */
+let pendingImg=null;
+const nextNr=()=>String(S.terrs.reduce((m,t)=>Math.max(m,parseInt(t.nr)||0),0)+1);
+function editTerr(id){const t=id?T(id):null;pendingImg=null;
+ sheet(`<h2>${t?'Gebiet bearbeiten':'Neues Gebiet'}</h2>
+<div class="cols"><label>Nummer *<input id="tn" value="${esc(t?t.nr:nextNr())}"></label><label>Name<input id="tna" value="${esc(t?.name)}" placeholder="z. B. Altstadt Nord"></label></div>
+<div class="cols"><label>Größe<select id="ts">${['','Klein','Mittel','Groß'].map(s=>`<option value="${s}" ${(t?.size||'')===s?'selected':''}>${s||'–'}</option>`).join('')}</select></label><label>Haushalte<input id="th" type="number" min="0" inputmode="numeric" value="${esc(t?.homes)}"></label></div>
+<label>Notiz<textarea id="tno" rows="2">${esc(t?.note)}</textarea></label>
+<p style="font-weight:600;font-size:14px;margin:12px 0 4px">Karte</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><label class="btn" style="margin:0">PDF wählen<input id="ti" type="file" accept="application/pdf,.pdf" hidden></label><label class="btn" style="margin:0">JPG wählen<input id="ti2" type="file" accept="image/jpeg,image/png,image/webp" hidden></label></div><div id="tprev" class="prev"></div>
+${t?.img?'<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="tdel" style="width:22px;min-height:22px"> Karte entfernen</label>':''}
+<div class="actions"><button class="primary" data-act="save-terr" data-id="${esc(id||'')}">Speichern</button>${t?`<button class="danger" data-act="del-terr" data-id="${esc(t.id)}">Gebiet löschen</button>`:''}</div>`);
+ if(t?.img)getImg(t.id).then(u=>{if(u&&$('#tprev')){const i=new Image();i.src=u;i.alt='Karte';$('#tprev').replaceChildren(i)}})}
+const isPdf=f=>f.type==='application/pdf'||/\.pdf$/i.test(f.name);
+const PDFJS='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/';
+function loadPdfJs(){if(window.pdfjsLib)return Promise.resolve(true);return new Promise(res=>{const s=document.createElement('script');s.src=PDFJS+'pdf.min.js';s.onload=()=>{if(window.pdfjsLib)pdfjsLib.GlobalWorkerOptions.workerSrc=PDFJS+'pdf.worker.min.js';res(!!window.pdfjsLib)};s.onerror=()=>res(false);document.head.append(s)})}
+async function pdfToImg(file){toast('PDF wird umgewandelt …');if(!(await loadPdfJs()))throw new Error('pdfjs');const pdf=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise,pg=await pdf.getPage(1),v1=pg.getViewport({scale:1}),vp=pg.getViewport({scale:2000/Math.max(v1.width,v1.height)}),c=document.createElement('canvas');c.width=vp.width|0;c.height=vp.height|0;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);await pg.render({canvasContext:x,viewport:vp}).promise;if(pdf.numPages>1)toast(`PDF hat ${pdf.numPages} Seiten – die erste wird als Karte genommen.`);return c.toDataURL('image/jpeg',.85)}
+function resizeImg(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const k=Math.min(1,2000/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k|0;c.height=im.height*k|0;c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',.82))};im.onerror=rej;im.src=u})}
+async function saveTerr(id){const nr=$('#tn').value.trim();if(!nr){toast('Bitte eine Gebietsnummer eingeben.');return}
+ if(S.terrs.some(t=>t.nr.toLowerCase()===nr.toLowerCase()&&t.id!==id)){toast(`Nummer ${nr} gibt es schon.`);return}
+ let t=id?T(id):null;if(!t){t={id:uid(),nr,name:'',size:'',homes:'',note:'',img:false,rows:[],log:[]};S.terrs.push(t)}
+ Object.assign(t,{nr,name:$('#tna').value.trim(),size:$('#ts').value,homes:$('#th').value,note:$('#tno').value.trim()});
+ if($('#tdel')?.checked){await dbDel('img:'+t.id);delete imgCache[t.id];t.img=false}
+ if(pendingImg){await dbSet('img:'+t.id,pendingImg);imgCache[t.id]=pendingImg;t.img=true}
+ save();closeSheet();toast('Gebiet gespeichert.');if(location.hash==='#gebiet-'+t.id)render();else location.hash='#gebiet-'+t.id}
+
+/* ---------- Verkündiger ---------- */
+function editPub(id){const p=id?P(id):null,h=p?holding(p.id):[],done=p?S.terrs.reduce((n,t)=>n+t.log.filter(l=>l.pid===p.id&&l.back).length,0):0;
+ sheet(`<h2>${p?'Verkündiger bearbeiten':'Neuer Verkündiger'}</h2>
+<label>Name *<input id="pn" value="${esc(p?.name)}" autocomplete="off"></label>
+<label>Kategorie<select id="pc">${Object.entries(CAT).map(([k,l])=>`<option value="${k}" ${(p?.cat||'v')===k?'selected':''}>${l}</option>`).join('')}</select></label>
+<label>Telefonnummer<input id="pp" type="tel" value="${esc(p?.phone)}" inputmode="tel"></label>
+<label>Notiz<textarea id="pno" rows="2">${esc(p?.note)}</textarea></label>
+${p?`<h2>Hat Gebiet</h2>${h.length?h.map(rowT).join(''):'<p class="muted">Gerade kein Gebiet.</p>'}<p class="muted small">${done} Gebiet${done===1?'':'e'} bisher bearbeitet und zurückgegeben.</p>
+${p.phone?`<p><a class="btn" href="tel:${esc(p.phone.replace(/[^\d+]/g,''))}">Anrufen</a> <span class="muted">${esc(p.phone)}</span></p>`:''}`:''}
+<div class="actions"><button class="primary" data-act="save-pub" data-id="${esc(id||'')}">Speichern</button>${p?`<button class="danger" data-act="del-pub" data-id="${esc(p.id)}">Löschen</button>`:''}</div>`)}
+function savePub(id){const name=$('#pn').value.trim();if(!name){toast('Bitte einen Namen eingeben.');return}
+ let p=id?P(id):null;if(!p){p={id:uid()};S.pubs.push(p)}Object.assign(p,{name,cat:$('#pc').value,phone:$('#pp').value.trim(),note:$('#pno').value.trim()});
+ save();closeSheet();toast(`${name} gespeichert.`);render()}
+
+/* ---------- Backup & Installation ---------- */
+async function backupText(){const imgs={};for(const t of [...S.terrs,...S.mine])if(t.img){const u=await getImg(t.id);if(u)imgs[t.id]=u}if(look().hero){const u=await getImg('__hero');if(u)imgs.__hero=u}return JSON.stringify({app:'gebietsverwaltung',v:1,date:today(),state:S,imgs})}
+async function importText(txt){let o;try{o=JSON.parse(txt)}catch(e){toast('Datei ist kein gültiges Backup.');return}
+ if(!o||o.app!=='gebietsverwaltung'||!o.state){toast('Das ist kein Backup der Gebietsverwaltung.');return}
+ ask(`Backup vom ${fmt(o.date)} laden? Die aktuellen Daten auf diesem Gerät werden ersetzt.`,'Backup laden',async()=>{
+  for(const t of [...S.terrs,...S.mine])if(t.img){await dbDel('img:'+t.id);delete imgCache[t.id]}
+  const h=S.settings.gaHash;S=normalize(o.state);if(h)S.settings.gaHash=h;for(const [id,u] of Object.entries(o.imgs||{}))if(typeof u==='string'&&u.startsWith('data:image/')){await dbSet('img:'+id,u);imgCache[id]=u}
+  [...S.terrs,...S.mine].forEach(t=>t.img=!!imgCache[t.id]);save();applyTheme();toast('Backup geladen.');render()})}
+let dip=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();dip=e});
+const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+function install(){const h=$('#instHint'),ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ if(standalone())h.textContent='Die App ist schon installiert.';
+ else if(dip){dip.prompt();dip.userChoice.then(r=>{h.textContent=r.outcome==='accepted'?'Installiert – du findest sie auf dem Startbildschirm.':'Installation abgebrochen.';dip=null})}
+ else if(inFrame)h.textContent='In der Vorschau lässt sich die App nicht installieren. Öffne die Seite direkt im Browser (z. B. über GitHub Pages), dann klappt es.';
+ else if(ios)h.textContent='iPhone/iPad: In Safari unten auf „Teilen“ tippen, dann „Zum Home-Bildschirm“.';
+ else h.textContent='Android: Im Chrome-Menü (⋮) auf „App installieren“ oder „Zum Startbildschirm hinzufügen“ tippen.'}
+const rootTheme=document.documentElement.dataset.theme;
+function applyTheme(){applyLook();const th=S.settings.theme,r=document.documentElement;if(th==='auto'){if(rootTheme)r.dataset.theme=rootTheme;else delete r.dataset.theme}else r.dataset.theme=th}
+function printCards(list){$('#print').innerHTML=`<div class="qrgrid">${list.map(qrCard).join('')}</div>`;if(inFrame)toast('Drucken geht nur in der installierten App bzw. im Browser.');try{window.print()}catch(e){}}
+
+/* ---------- Austausch Gruppenaufseher <-> Verkündiger (ohne Internet) ---------- */
+const te=new TextEncoder(),td=new TextDecoder();
+const b64u=u8=>{let s='';for(let i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode(...u8.subarray(i,i+0x8000));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+const unb64u=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return Uint8Array.from(atob(s),c=>c.charCodeAt(0))};
+const zipU8=async(u8,inf)=>new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(inf?new DecompressionStream('deflate-raw'):new CompressionStream('deflate-raw'))).arrayBuffer());
+async function packCode(o){const raw=te.encode(JSON.stringify(o));try{if(window.CompressionStream)return 'GV1:'+b64u(await zipU8(raw))}catch(e){}return 'GV0:'+b64u(raw)}
+async function unpack(x){x=String(x).trim();if(x.startsWith('{'))return JSON.parse(x);const m=/^GV([01]):([\w-]+)$/.exec(x);if(!m)return null;let u=unb64u(m[2]);if(m[1]==='1')u=await zipU8(u,true);return JSON.parse(td.decode(u))}
+const isPacket=x=>/^\s*(GV[01]:|\{)/.test(String(x));
+const doneN=t=>t.rows.filter(r=>r.st!=='offen').length;
+const M=id=>S.mine.find(m=>m.id===id);
+const retPacket=(m,t)=>({gv:1,t,tid:m.id,nr:m.nr,pid:S.me.pid,pname:S.me.name,out:m.out,back:m.back||'',date:today(),rows:m.rows});
+
+let sendData=null;
+async function sendSheet(title,info,o,fname,full){const code=await packCode(o),fits=code.length<=1600;sendData={code,fname,file:full||o};
+ sheet(`<h2>${esc(title)}</h2><p class="muted small">${info}</p>
+${fits?`<div class="qrc big">${qrSvgText(code,code.length>400?'L':'M')}</div><p class="small">Der andere tippt in seiner App auf <b>${S.mode==='verk'?'QR-Code scannen':'Gebiet empfangen'}</b> und scannt diesen Code.</p>`:'<p class="status">Zu viele Daten für einen QR-Code – bitte als Datei senden.</p>'}
+<div class="actions"><button class="${fits?'':'primary'}" data-act="share-file">${full&&full.img?'Mit Karte als Datei senden':'Als Datei senden'}</button>${full&&full.img?`<button data-act="map-jpg" data-id="${esc(full.terr.id)}">Karte als JPG</button>`:''}<button data-act="copy-code">Code kopieren</button><button data-act="close">Fertig</button></div>
+<p class="muted small">Dateien gehen auch ohne Internet, z. B. per Bluetooth, Quick Share oder AirDrop.</p>`)}
+async function shareFile(){const d=sendData;if(!d)return;const f=new File([JSON.stringify(d.file)],d.fname,{type:'application/json'});
+ if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:d.fname});return}catch(e){if(e.name==='AbortError')return}}
+ try{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=d.fname;document.body.append(a);a.click();a.remove()}catch(e){}
+ toast(inFrame?'In der Vorschau geht das nicht – nutze den QR-Code oder „Code kopieren“.':'Datei gespeichert (Downloads). Schick sie dem anderen.')}
+
+async function shareMap(id){const t=T(id)||M(id),u=t&&t.img&&await getImg(t.id);if(!u){toast('Keine Karte vorhanden.');return}
+ let f;try{const b=await (await fetch(u)).blob();f=new File([b],`Karte-Gebiet-${t.nr}.jpg`,{type:'image/jpeg'})}catch(e){toast('Karte konnte nicht vorbereitet werden.');return}
+ if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:f.name});return}catch(e){if(e.name==='AbortError')return}}
+ try{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.append(a);a.click();a.remove()}catch(e){}
+ toast(inFrame?'In der Vorschau geht das nicht – erst in der installierten App.':'Karte als JPG gespeichert (Downloads).')}
+async function sendAssign(t){const c=t&&cur(t);if(!c)return;
+ const o={gv:1,t:'a',gah:S.settings.gaHash||undefined,from:S.settings.ga||'',cong:S.settings.name||'',days:S.settings.days,pid:c.pid,pname:pname(c.pid),out:c.out,k:c.k||'',terr:{id:t.id,nr:t.nr,name:t.name,size:t.size,homes:t.homes,note:t.note,rows:t.rows}};
+ let full=null;if(t.img){const u=await getImg(t.id);if(u)full={...o,img:u}}
+ sendSheet(`Gebiet ${t.nr} an ${pname(c.pid)} senden`,`Hat ${esc(pname(c.pid))} die App, bekommt er/sie das Gebiet so aufs Handy. Sonst einfach „Fertig“.${t.img?' Der QR-Code enthält alles außer der Karte – für die Karte „Als Datei senden“.':''}`,o,`Gebiet-${t.nr}.json`,full)}
+
+async function receive(x){let o=null;try{o=await unpack(x)}catch(e){}
+ if(!o||o.gv!==1){toast('Code nicht erkannt.');return}
+ stopCam();
+ if(S.mode==='verk'){if(o.t==='a')return recvAssign(o);toast('Dieser Code ist für den Gruppenaufseher.');return}
+ if(o.t==='r'||o.t==='u')return recvReturn(o);if(o.t==='q')return recvRequest(o);
+ toast('Dieser Code ist für einen Verkündiger (Verkündiger-Modus).')}
+function recvAssign(o){const d=o.terr||{};if(!d.id){toast('Unvollständige Daten.');return}
+ if(S.me.pid&&o.pid&&S.me.pid!==o.pid){closeSheet();ask(`Dieses Gebiet ist für ${o.pname||'jemand anderen'} bestimmt, nicht für ${S.me.name||'dich'}. Trotzdem übernehmen?`,'Übernehmen',()=>applyAssign(o));return}
+ applyAssign(o)}
+async function applyAssign(o){const d=o.terr;
+ if(typeof o.gah==='string'&&/^[0-9a-f]{1,16}$/.test(o.gah))S.settings.gaHash=o.gah;
+ if(!S.me.pid)S.me.pid=String(o.pid||'');if(!S.me.name)S.me.name=String(o.pname||'');
+ let m=M(d.id);const fresh=!m||m.out!==o.out;
+ if(!m){m={id:String(d.id),img:false,rows:[]};S.mine.push(m)}
+ Object.assign(m,{nr:String(d.nr??''),name:String(d.name||''),size:String(d.size||''),homes:d.homes||'',note:String(d.note||''),out:String(o.out||today()),back:fresh?'':m.back,from:String(o.from||''),cong:String(o.cong||''),k:String(o.k||''),days:+o.days||120});
+ if(fresh||!m.rows.length)m.rows=normRows(d.rows);
+ if(typeof o.img==='string'&&o.img.startsWith('data:image/')){await dbSet('img:'+m.id,o.img);imgCache[m.id]=o.img;m.img=true}
+ save();closeSheet();toast(`Gebiet ${m.nr} empfangen${m.img?' (mit Karte)':''}.`);if(location.hash==='#gebiet-'+m.id)render();else location.hash='#gebiet-'+m.id}
+function recvReturn(o){const t=T(o.tid)||S.terrs.find(x=>x.nr===String(o.nr));
+ if(!t){toast(`Gebiet ${o.nr} gibt es in deiner Liste nicht.`);return}
+ const c=cur(t),rows=normRows(o.rows),dn=rows.filter(r=>r.st!=='offen').length,ret=o.t==='r',match=c&&(!o.pid||c.pid===o.pid);
+ const warn=ret&&c&&!match?`<p class="status">Achtung: Laut deiner Liste hat gerade ${esc(pname(c.pid))} dieses Gebiet. Es wird nur die Tabelle übernommen.</p>`:ret&&!c?'<p class="status">Das Gebiet ist bei dir schon zurückgenommen. Es wird nur die Tabelle übernommen.</p>':'';
+ sheet(`<h2>${ret?'Rückgabe':'Zwischenstand'} empfangen</h2>
+<div class="status"><b>${esc(o.pname||pname(o.pid))}</b> · Gebiet ${esc(t.nr)} – ${esc(t.name)}<br>${ret?`Zurückgegeben am ${fmt(o.back)}`:`Stand vom ${fmt(o.date)}`} · Tabelle: ${dn} von ${rows.length} erledigt</div>${warn}
+<div class="actions"><button class="primary" data-act="ok">Übernehmen</button><button data-act="close">Abbrechen</button></div>`);
+ pending=()=>{t.rows=rows;if(ret&&match)c.back=o.back&&o.back>=c.out?o.back:today();
+  save();toast(ret&&match?`Gebiet ${t.nr} zurückgenommen.`:'Tabelle übernommen.');if(location.hash==='#gebiet-'+t.id)render();else location.hash='#gebiet-'+t.id}}
+function recvRequest(o){let p=P(o.pid)||S.pubs.find(x=>x.name.trim().toLowerCase()===String(o.pname||'').trim().toLowerCase());
+ const go=()=>vorgang(null,'aus',p.id,String(o.wish||''));
+ if(p)return go();
+ closeSheet();ask(`${o.pname||'Diese Person'} ist noch nicht als Verkündiger angelegt. Jetzt anlegen und ein Gebiet ausgeben?`,'Anlegen',()=>{p={id:String(o.pid||uid()),name:String(o.pname||'Neuer Verkündiger'),phone:'',note:'',cat:'v'};S.pubs.push(p);save();go()})}
+
+/* ---------- Sicherheitsabfrage Gruppenaufseher ---------- */
+const GA_HASH='e9ac9967';
+const gaCur=()=>S.settings.gaHash||GA_HASH;
+const gaHash=s=>{let x=2166136261;for(const c of 'gv-ga-2026:'+s){x^=c.charCodeAt(0);x=Math.imul(x,16777619)>>>0}for(let i=0;i<5000;i++){x^=x>>>13;x=Math.imul(x,0x5bd1e995)>>>0}return x.toString(16)};
+let gaNext=null,gaFails=0,gaWait=0;
+function gaGate(fn){if(S.gaOk)return fn();gaNext=fn;
+ sheet(`<h2>Admin-Zugang</h2><p>Der Admin-Bereich für Gruppenaufseher ist geschützt. Gib den Admin-Code ein.</p>
+<label>Admin-Code<input id="gapin" type="password" inputmode="numeric" autocomplete="off" maxlength="20"></label><p id="gamsg" class="small" style="color:var(--mag)"></p>
+<div class="actions"><button class="primary" data-act="ga-ok">Freischalten</button><button data-act="close">Abbrechen</button></div>
+<p class="muted small">Als Verkündiger brauchst du keinen Code – einfach abbrechen.</p>`)}
+function gaCheck(){const msg=$('#gamsg'),now=Date.now();
+ if(now<gaWait){msg.textContent=`Zu viele Versuche. Warte noch ${Math.ceil((gaWait-now)/1000)} Sekunden.`;return}
+ if(gaHash($('#gapin').value.trim())===gaCur()){S.gaOk=true;gaFails=0;save();const f=gaNext;gaNext=null;closeSheet();toast('Admin-Modus freigeschaltet.');f&&f();return}
+ gaFails++;$('#gapin').value='';if(gaFails>=5){gaWait=now+60000;gaFails=0;msg.textContent='Falscher Code. Bitte 1 Minute warten.'}else msg.textContent=`Falscher Code (${gaFails} von 5 Versuchen).`}
+
+/* ---------- Verkündiger-Ansichten ---------- */
+const mStat=m=>m.back?'zur':diff(m.out)>(m.days||120)?'ueber':'aus';
+const ML={aus:'In Bearbeitung',ueber:'Überfällig',zur:'Zurückgegeben'};
+const mPill=m=>{const s=mStat(m);return `<span class="pill ${s==='zur'?'frei':s}">${ML[s]}</span>`};
+const rowM=m=>`<a class="item" href="#gebiet-${esc(m.id)}"><span class="nr">${esc(m.nr)}</span><span class="grow"><b>${esc(m.name||'Gebiet '+m.nr)}</b><small>${m.back?`Zurückgegeben am ${fmt(m.back)}`:`Seit ${fmt(m.out)} · ${diff(m.out)} Tage`}${m.rows.length?` · ${doneN(m)}/${m.rows.length} erledigt`:''}</small></span>${mPill(m)}</a>`;
+function rVStart(){const act=S.mine.filter(m=>!m.back).sort(byNr),old=S.mine.filter(m=>m.back).sort((a,b)=>b.back.localeCompare(a.back)),from=S.mine.find(m=>m.from)?.from;
+ return `<section class="hero">${topo}<div class="in"><p class="kicker">${esc(S.me.name||'Verkündiger')}${from?' · Gruppenaufseher: '+esc(from):''}</p><h1>Meine Gebiete</h1>
+<div class="stats" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div><b>${act.length}</b>in Bearbeitung</div><div><b>${old.length}</b>zurückgegeben</div></div>
+<button class="scan" data-act="scan"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 8V4h4M17 4h4v4M21 16v4h-4M7 20H3v-4"/><path d="M7 8h3v3H7zM14 8h3v3h-3zM7 13h3v3H7zM14 14h3"/></svg>Gebiet empfangen</button>
+<div class="two"><button data-act="request">Gebiet anfragen</button><label class="btn tb">Datei öffnen<input type="file" id="gvfile" accept="application/json,.json" hidden></label></div></div></section>
+<section class="pad">${act.length?`<h2>In Bearbeitung</h2>${act.map(rowM).join('')}`:`<h2>So geht's</h2><ol class="steps"><li>Dein Gruppenaufseher gibt dir ein Gebiet aus und zeigt dir einen QR-Code.</li><li>Tippe auf <b>Gebiet empfangen</b> und scanne ihn – oder öffne die Datei, die er dir schickt.</li><li>Hake in der Tabelle ab, was du erledigt hast.</li><li>Fertig? <b>Gebiet zurückgeben</b> und den Code deinem Gruppenaufseher zeigen.</li></ol>`}
+${old.length?`<h2>Zurückgegeben</h2>${old.map(rowM).join('')}`:''}</section>`}
+function rVGebiet(m){return `<section class="map">${m.img?`<img id="mapimg" data-act="zoom" alt="Karte von Gebiet ${esc(m.nr)}">`:'<div class="nomap muted">Keine Karte mitgeschickt</div>'}</section>
+<section class="pad"><a href="#start" class="backl">← Meine Gebiete</a>
+<div class="titlerow"><span class="nr big">${esc(m.nr)}</span><div class="grow"><h1>${esc(m.name||'Gebiet '+m.nr)}</h1><p class="muted" style="margin:4px 0 0">${[m.size&&'Größe: '+esc(m.size),m.homes&&esc(m.homes)+' Haushalte'].filter(Boolean).join(' · ')}</p></div>${mPill(m)}</div>
+<div class="status">${m.back?`Zurückgegeben am ${fmt(m.back)}`:`Bei dir seit ${fmt(m.out)} · ${diff(m.out)} Tage`}${m.k?' · als '+esc(m.k):''}${m.from?` · ausgegeben von ${esc(m.from)}`:''}${m.rows.length?`<br>${doneN(m)} von ${m.rows.length} Einträgen erledigt`:''}</div>
+${m.note?`<p>${esc(m.note)}</p>`:''}
+<div class="actions">${m.back?`<button class="primary" data-act="v-code" data-id="${esc(m.id)}">Rückgabe-Code zeigen</button><button class="danger" data-act="v-del" data-id="${esc(m.id)}">Aus Liste entfernen</button>`:`<button class="primary" data-act="v-return" data-id="${esc(m.id)}">Gebiet zurückgeben</button><button data-act="v-update" data-id="${esc(m.id)}">Stand senden</button>`}${m.img?`<button data-act="map-jpg" data-id="${esc(m.id)}">Karte als JPG</button>`:''}</div>
+${tableHTML(m)}</section>`}
+const rWelcome=()=>`<section class="hero" style="min-height:100vh">${topo}<div class="in"><p class="kicker">Gebietsverwaltung</p><h1>Willkommen</h1><p>Wie heißt du? Unter diesem Namen bekommst du deine Gebiete vom Gruppenaufseher.</p>
+<label style="color:#fff">Dein Name<input id="mvn" autocomplete="name" value="${esc(S.me.name)}"></label>
+<button class="scan" data-act="mode-v-ok" style="margin-top:14px">Los geht's</button>
+<p style="margin-top:48px"><button class="adm" data-act="mode-a">Admin-Zugang</button></p></div></section>`;
+
+/* ---------- Aussehen ---------- */
+const LOOKS={
+ petrol:{n:'Petrol',deep:'#1f4a4f',mag:['#cf3f4d','#ff8a8f'],sea:['#d4efe6','#1f4a44'],seaink:['#1d5c50','#cdeee3'],brown:['#b85f1c','#f0ad62'],bg:['#fff8ef','#14262b'],card:['#fff','#1c3338'],line:['#eadfce','#2e4a50']},
+ karte:{n:'Landkarte',deep:'#13242e',mag:['#d6127e','#ff5aab'],sea:['#bfe3ee','#1b4354'],seaink:['#0f4a5e','#bfe3ee'],brown:['#a8551b','#e09a62'],bg:['#fbfbf2','#0d1c24'],card:['#fff','#132a35'],line:['#dde2d4','#25424f']},
+ nacht:{n:'Nachtblau',deep:'#1b2a4e',mag:['#e0574f','#ff8a80'],sea:['#dbe5ff','#26355e'],seaink:['#22357a','#d6e0ff'],brown:['#b07a12','#f2c14e'],bg:['#f7f8fc','#10172b'],card:['#fff','#18223d'],line:['#dfe3ee','#2c3a5e']},
+ wald:{n:'Wald',deep:'#24452f',mag:['#d2691e','#ffa45c'],sea:['#dcefd8','#2a4a32'],seaink:['#2b5a33','#d5eecf'],brown:['#8a5a2b','#d9a066'],bg:['#f9f8f1','#132018'],card:['#fff','#1a2c21'],line:['#e3e2d3','#2f4636']},
+ lavendel:{n:'Lavendel',deep:'#3d2f5c',mag:['#c2417a','#ff85b5'],sea:['#e8e0f7','#3a2f57'],seaink:['#4a3680','#e3d9fb'],brown:['#9a6a2c','#e3b26b'],bg:['#fbf9fd','#17131f'],card:['#fff','#221c2e'],line:['#e6e0ee','#3a3150']},
+ graphit:{n:'Graphit',deep:'#2b2f33',mag:['#e0632b','#ff9a62'],sea:['#e7eaec','#353b40'],seaink:['#33393f','#e2e6e9'],brown:['#8c6a3a','#d8b07a'],bg:['#f7f7f5','#141618'],card:['#fff','#1e2124'],line:['#e2e2de','#34383c']}};
+const LOOK0={preset:'petrol',accent:'',size:'1',pattern:true,compact:false,square:false,hero:false};
+const look=()=>({...LOOK0,...(S.settings.look&&typeof S.settings.look==='object'?S.settings.look:{})});
+function applyLook(){const L=look(),P=LOOKS[L.preset]||LOOKS.petrol,r=document.documentElement,st=r.style,ld=a=>`light-dark(${a[0]},${a[1]})`;
+ st.setProperty('--deep',P.deep);['sea','seaink','brown','bg','card','line'].forEach(k=>st.setProperty('--'+k,ld(P[k])));
+ const acc=/^#[0-9a-f]{6}$/i.test(L.accent)?L.accent:'';
+ st.setProperty('--mag',acc||ld(P.mag));if(acc){const n=parseInt(acc.slice(1),16),y=(0.299*(n>>16)+0.587*(n>>8&255)+0.114*(n&255));st.setProperty('--onmag',y>160?'#16181b':'#fff')}else st.removeProperty('--onmag');st.setProperty('--acc',acc||P.mag[0]);st.setProperty('--t3',acc||P.mag[1]);
+ st.setProperty('--soft',P.sea[0]);st.setProperty('--t1',P.brown[1]);st.setProperty('--t2',P.seaink[1]);
+ st.setProperty('--zoom',['0.9','1','1.12','1.25'].includes(L.size)?L.size:'1');
+ r.classList.toggle('nopat',!L.pattern);r.classList.toggle('compact',!!L.compact);r.classList.toggle('square',!!L.square);
+ if(L.hero)getImg('__hero').then(u=>{if(u&&look().hero){st.setProperty('--heroimg',`url("${u}")`);r.classList.add('heropic')}});else{r.classList.remove('heropic');st.removeProperty('--heroimg')}
+ const m=document.querySelector('meta[name=theme-color]');if(m)m.content=P.deep}
+function lookHTML(){const L=look(),s=S.settings,P0=LOOKS[L.preset]||LOOKS.petrol;
+ return `<label>Hell / Dunkel<select data-set="theme">${[['auto','Automatisch (wie das Gerät)'],['light','Hell'],['dark','Dunkel']].map(([k,l])=>`<option value="${k}" ${s.theme===k?'selected':''}>${l}</option>`).join('')}</select></label>
+<p style="font-weight:600;font-size:14px;margin:14px 0 0">Farbschema</p><div class="swatches">${Object.entries(LOOKS).map(([k,P])=>`<button class="sw ${L.preset===k?'on':''}" data-act="look-preset" data-k="${k}" aria-pressed="${L.preset===k}"><i style="background:${P.deep}"><b style="background:${P.mag[0]}"></b></i>${P.n}</button>`).join('')}</div>
+<label>Akzentfarbe (Knöpfe und Hinweise)</label><div class="colrow"><input type="color" data-look="accent" value="${esc(L.accent||P0.mag[0])}" aria-label="Akzentfarbe">${L.accent?'<button data-act="look-acc0">Wie Farbschema</button>':'<span class="muted small">passend zum Farbschema</span>'}</div>
+<label>Startbild (oben auf der Startseite)</label><div class="colrow">${L.hero?'<img id="herothumb" class="herothumb" alt="Startbild">':''}<label class="btn" style="margin:0">${L.hero?'Anderes Bild':'Eigenes Bild wählen'}<input type="file" id="heroimg" accept="image/*" hidden></label>${L.hero?'<button data-act="hero-del">Entfernen</button>':''}</div>
+<label>Schriftgröße<select data-look="size">${[['0.9','Klein'],['1','Normal'],['1.12','Groß'],['1.25','Sehr groß']].map(([k,l])=>`<option value="${k}" ${L.size===k?'selected':''}>${l}</option>`).join('')}</select></label>
+<label class="tog">Landkarten-Muster oben<input type="checkbox" data-look="pattern" ${L.pattern?'checked':''}></label>
+<label class="tog">Kompakte Listen<input type="checkbox" data-look="compact" ${L.compact?'checked':''}></label>
+<label class="tog">Kantige Ecken<input type="checkbox" data-look="square" ${L.square?'checked':''}></label>
+<button data-act="look-reset" style="margin-top:12px">Aussehen zurücksetzen</button>`}
+function setLook(k,v){S.settings.look={...look(),[k]:v};save();applyLook()}
+
+/* ---------- Gebiets-Ordner hochladen ---------- */
+async function unzipFiles(file){const buf=new Uint8Array(await file.arrayBuffer()),dv=new DataView(buf.buffer);let e=buf.length-22;while(e>=0&&dv.getUint32(e,true)!==0x06054b50)e--;if(e<0)throw new Error('zip');
+ const n=dv.getUint16(e+10,true);let p=dv.getUint32(e+16,true);const out=[];
+ for(let i=0;i<n;i++){if(dv.getUint32(p,true)!==0x02014b50)break;
+  const meth=dv.getUint16(p+10,true),csz=dv.getUint32(p+20,true),nl=dv.getUint16(p+28,true),xl=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true),lo=dv.getUint32(p+42,true);
+  const name=td.decode(buf.subarray(p+46,p+46+nl));p+=46+nl+xl+cl;
+  const base=name.split('/').pop();if(!base||name.endsWith('/')||/(^|\/)__MACOSX\//.test(name)||base.startsWith('.'))continue;
+  const type=/\.pdf$/i.test(base)?'application/pdf':/\.png$/i.test(base)?'image/png':/\.webp$/i.test(base)?'image/webp':/\.jpe?g$/i.test(base)?'image/jpeg':'';if(!type)continue;
+  const ln=dv.getUint16(lo+26,true),lx=dv.getUint16(lo+28,true),d=buf.subarray(lo+30+ln+lx,lo+30+ln+lx+csz);
+  let data;if(meth===0)data=d;else if(meth===8)data=await zipU8(d,true);else continue;
+  out.push(new File([data],base,{type}))}
+ return out}
+let imp=[];
+const isImgFile=f=>/^image\/(jpeg|png|webp)$/.test(f.type)||/\.(jpe?g|png|webp)$/i.test(f.name);
+function impParse(f){const base=f.name.replace(/\.[^.]+$/,'');const m=/^\D{0,15}?(\d+[a-z]?)(?![\d])[\s_\-.:)#,]*(.*)$/i.exec(base);
+ return {nr:m?m[1]:'',name:(m?m[2]:base).replace(/[_]+/g,' ').replace(/\s+/g,' ').trim()}}
+async function importPick(files){let list=[];toast('Dateien werden gelesen …');
+ for(const f of files){if(/\.zip$/i.test(f.name)||/zip/.test(f.type)){try{list.push(...await unzipFiles(f))}catch(e){toast('ZIP-Datei konnte nicht gelesen werden.')}}else if(isPdf(f)||isImgFile(f))list.push(f)}
+ if(!list.length){toast('Keine PDF- oder Bilddateien gefunden.');return}
+ list.sort((a,b)=>a.name.localeCompare(b.name,'de',{numeric:true}));
+ const taken=new Set();let next=parseInt(nextNr())||1;
+ imp=list.map(f=>{const p=impParse(f);return {f,...p}});
+ imp.forEach(r=>{if(r.nr)taken.add(r.nr.toLowerCase())});
+ imp.forEach(r=>{if(!r.nr){while(taken.has(String(next))||S.terrs.some(t=>t.nr===String(next)))next++;r.nr=String(next);taken.add(r.nr)}});
+ imp.sort((a,b)=>a.nr.localeCompare(b.nr,'de',{numeric:true}));impSheet()}
+function impSheet(){const cnt={};imp.forEach(r=>{const k=r.nr.trim().toLowerCase();cnt[k]=(cnt[k]||0)+1});
+ const neu=imp.filter(r=>!S.terrs.some(t=>t.nr.toLowerCase()===r.nr.trim().toLowerCase())).length;
+ sheet(`<h2>Gebiete hochladen</h2><p class="muted small">${imp.length} Datei${imp.length===1?'':'en'} gefunden und nach Nummer sortiert: ${neu} neu, ${imp.length-neu} vorhanden. Nummer und Name kannst du hier noch ändern.</p>
+<div class="implist">${imp.map((r,i)=>{const ex=S.terrs.find(t=>t.nr.toLowerCase()===r.nr.trim().toLowerCase()),dup=cnt[r.nr.trim().toLowerCase()]>1;
+ return `<div class="improw"><input class="impnr" data-imp="${i}:nr" value="${esc(r.nr)}" aria-label="Nummer"><input data-imp="${i}:name" value="${esc(r.name)}" placeholder="${ex?esc(ex.name||'Name'):'Name'}" aria-label="Name"><button class="x" data-act="imp-del" data-i="${i}" aria-label="Entfernen">×</button>
+<small class="${dup||!r.nr.trim()?'bad':'muted'}">${!r.nr.trim()?'Nummer fehlt':dup?'Nummer doppelt':ex?`vorhanden: ${esc(ex.name||'Gebiet '+ex.nr)} – Karte wird ${ex.img?'ersetzt':'hinzugefügt'}`:'neues Gebiet'} · ${esc(r.f.name)}</small></div>`}).join('')}</div>
+<p id="impprog" class="status" hidden></p>
+<div class="actions"><button class="primary" data-act="imp-go">${imp.length} einfügen</button><button data-act="close">Abbrechen</button></div>
+<p class="muted small">Tipp: Benenne die Dateien mit Nummer vorne, z. B. „12 Altstadt.pdf“ – dann ordnet die App alles von selbst zu.</p>`)}
+async function impGo(){const cnt={};for(const r of imp){const k=r.nr.trim().toLowerCase();if(!k){toast('Bei einer Datei fehlt die Nummer.');return}if(cnt[k]){toast(`Nummer ${r.nr} ist doppelt.`);return}cnt[k]=1}
+ const pr=$('#impprog'),btn=$('[data-act=imp-go]');pr.hidden=false;btn.disabled=true;let ok=0,neu=0;const fail=[];
+ for(let i=0;i<imp.length;i++){const r=imp[i];pr.textContent=`Gebiet ${r.nr}: ${i+1} von ${imp.length} wird eingefügt …`;
+  try{const u=isPdf(r.f)?await pdfToImg(r.f):await resizeImg(r.f);
+   let t=S.terrs.find(x=>x.nr.toLowerCase()===r.nr.trim().toLowerCase());
+   if(!t){t={id:uid(),nr:r.nr.trim(),name:r.name,size:'',homes:'',note:'',img:false,rows:[],log:[]};S.terrs.push(t);neu++}else if(r.name&&!t.name)t.name=r.name;
+   await dbSet('img:'+t.id,u);imgCache[t.id]=u;t.img=true;ok++}catch(e){fail.push(r.nr)}}
+ save();closeSheet();imp=[];
+ toast(`${ok} Gebiet${ok===1?'':'e'} eingefügt (${neu} neu).${fail.length?` Fehler bei: ${fail.join(', ')}${fail.length&&!navigator.onLine?' – PDF braucht beim ersten Mal Internet':''}`:''}`);
+ if(location.hash==='#gebiete')render();else location.hash='#gebiete'}
+
+/* ---------- Ereignisse ---------- */
+let acts={};
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,id=b.dataset.id;
+ acts={
+  close:closeSheet,ok:()=>{const f=pending;closeSheet();f&&f()},
+  scan,ausgabe:()=>vorgang(null,'aus'),eingabe:()=>vorgang(null,'ein'),vorgang:()=>vorgang(id),
+  'do-aus':()=>doV(a,id),'do-ein':()=>doV(a,id),'do-erneut':()=>doV(a,id),
+  'qr-nr':()=>{const v=$('#qrnr').value.trim();if(v)found(v)},
+  gf:()=>{gf=b.dataset.k;$$('.chips button').forEach(x=>x.classList.toggle('on',x===b));$('#list').innerHTML=gebList()},
+  pf:()=>{pf=b.dataset.k;$$('.chips button').forEach(x=>x.classList.toggle('on',x===b));$('#plist').innerHTML=pubList()},
+  'new-terr':()=>editTerr(),'edit-terr':()=>editTerr(id),'save-terr':()=>saveTerr(id),
+  'del-terr':()=>{const t=T(id);ask(`Gebiet ${t.nr} mit Verlauf und Karte löschen?`,'Löschen',async()=>{S.terrs=S.terrs.filter(x=>x!==t);await dbDel('img:'+t.id);save();toast('Gebiet gelöscht.');location.hash='#gebiete'})},
+  'new-pub':()=>editPub(),'edit-pub':()=>editPub(id),'save-pub':()=>savePub(id),
+  'del-pub':()=>{const p=P(id);if(holding(id).length){toast(`${p.name} hat noch Gebiete – erst Eingabe machen.`);return}ask(`${p.name} löschen? Im Verlauf steht dann „(gelöscht)“.`,'Löschen',()=>{S.pubs=S.pubs.filter(x=>x!==p);save();render()})},
+  'add-row':()=>{curT.rows.push({s:'',n:'',name:'',note:'',st:'offen'});save();render();const i=$$('[data-cell$=":s"]').pop();i&&i.focus()},
+  'del-row':()=>{curT.rows.splice(+b.dataset.i,1);save();render()},
+  'del-log':()=>{const t=curT;ask('Diesen Eintrag aus dem Verlauf löschen?','Löschen',()=>{t.log.splice(+b.dataset.i,1);save();render()})},
+  qr:()=>{const t=T(id);sheet(`<h2>QR-Code · Gebiet ${esc(t.nr)}</h2><div style="max-width:280px;margin:8px auto">${qrCard(t)}</div><p class="muted small">Zum Speichern lange auf den Code tippen oder ausdrucken und auf die Gebietskarte kleben.</p><div class="actions"><button class="primary" data-act="print-one" data-id="${esc(t.id)}">Drucken</button></div>`)},
+  'print-one':()=>printCards([T(id)]),'print-all':()=>printCards(S.terrs.slice().sort(byNr)),
+  zoom:()=>{const u=imgCache[curT.id];if(!u)return;sheet(`<h2>Karte · Gebiet ${esc(curT.nr)}</h2><div class="zoom" id="zw"><img id="zi" alt="Karte"></div><p class="muted small">Tippen zum Vergrößern, dann wischen zum Verschieben.</p>`);$('#zi').src=u},
+  send:()=>sendAssign(T(id)),'map-jpg':()=>shareMap(id),'share-file':shareFile,
+  'copy-code':async()=>{try{await navigator.clipboard.writeText(sendData.code);toast('Code kopiert – z. B. per Nachricht schicken. Der andere fügt ihn bei „Empfangen“ ins Feld ein.')}catch(x){toast('Kopieren wurde blockiert.')}},
+  'ga-change':()=>sheet(`<h2>Admin-Code ändern</h2>
+<label>Aktueller Code<input id="gaold" type="password" inputmode="numeric" autocomplete="off" maxlength="20"></label>
+<label>Neuer Code<input id="ganew" type="password" inputmode="numeric" autocomplete="off" maxlength="20"></label>
+<label>Neuer Code wiederholen<input id="ganew2" type="password" inputmode="numeric" autocomplete="off" maxlength="20"></label><p id="gamsg" class="small" style="color:var(--mag)"></p>
+<div class="actions"><button class="primary" data-act="ga-change-ok">Code speichern</button><button data-act="close">Abbrechen</button></div>
+<p class="muted small">Der neue Code gilt sofort auf diesem Gerät. Verkündiger-Handys übernehmen ihn automatisch, sobald sie das nächste Gebiet von dir empfangen. Merk ihn dir gut – ohne ihn kommst du nach dem Sperren nicht mehr in den Admin-Bereich.</p>`),
+  'ga-change-ok':()=>{const el=$('#gamsg'),msg={set textContent(m){el.textContent=m;toast(m)}},o=$('#gaold').value.trim(),n=$('#ganew').value.trim(),n2=$('#ganew2').value.trim();
+   if(gaHash(o)!==gaCur()){msg.textContent='Der aktuelle Code stimmt nicht.';return}
+   if(n.length<4){msg.textContent='Der neue Code braucht mindestens 4 Zeichen.';return}
+   if(/^(.)\1+$/.test(n)||'0123456789'.includes(n)||'9876543210'.includes(n)){msg.textContent='Der Code ist zu leicht zu erraten.';return}
+   if(n!==n2){msg.textContent='Die beiden neuen Codes stimmen nicht überein.';return}
+   S.settings.gaHash=gaHash(n);save();closeSheet();toast('Admin-Code geändert.')},
+  'mode-a':()=>gaGate(()=>{S.mode='aufseher';save();render()}),'ga-ok':gaCheck,
+  'hero-del':async()=>{await dbDel('img:__hero');delete imgCache.__hero;setLook('hero',false);render();toast('Startbild entfernt.')},
+  'imp-open':()=>sheet(`<h2>Gebiets-Ordner hochladen</h2><p>Wähle deine Gebietskarten (PDF oder JPG) auf einmal aus. Die App liest die Nummer aus dem Dateinamen, sortiert alles und legt die Gebiete an.</p>
+<div class="actions" style="display:grid;grid-template-columns:1fr"><label class="btn primary" style="margin:0">Dateien oder ZIP wählen<input type="file" id="impfiles" multiple accept="application/pdf,.pdf,image/jpeg,image/png,image/webp,.zip,application/zip" hidden></label>
+<label class="btn" style="margin:0">Ganzen Ordner wählen<input type="file" id="impdir" webkitdirectory multiple hidden></label></div>
+<p class="muted small">Am Handy: Bei „Dateien“ mehrere Karten gleichzeitig antippen – oder den Ordner vorher als ZIP packen. „Ganzen Ordner“ klappt vor allem am PC.</p>`),
+  'imp-go':impGo,'imp-del':()=>{imp.splice(+b.dataset.i,1);if(imp.length)impSheet();else closeSheet()},
+  'look-preset':()=>{setLook('preset',b.dataset.k);render()},'look-acc0':()=>{setLook('accent','');render()},
+  'look-reset':()=>{S.settings.look={...LOOK0};S.settings.theme='auto';save();applyTheme();render();toast('Aussehen zurückgesetzt.')},
+  'ga-lock':()=>ask('Admin-Zugang auf diesem Gerät sperren? Danach zeigt die App die Verkündiger-Ansicht, und für den Admin-Bereich ist wieder der Code nötig. Deine Daten bleiben erhalten.','Aufheben',()=>{S.gaOk=false;S.mode=S.me.name?'verk':'';save();location.hash='#start';render()}),
+  'mode-v':()=>sheet(`<h2>Verkündiger-Modus</h2><label>Dein Name<input id="mvn" value="${esc(S.me.name)}" autocomplete="name"></label><p class="muted small">Unter diesem Namen sieht dich dein Gruppenaufseher, wenn du ein Gebiet anfragst.</p><div class="actions"><button class="primary" data-act="mode-v-ok">Los geht's</button></div>`),
+  'mode-v-ok':()=>{const n=$('#mvn').value.trim();if(!n){toast('Bitte deinen Namen eingeben.');return}S.me.name=n;if(S.sample&&!S.mode){S.terrs=[];S.pubs=[];S.sample=false;S.settings.name=''}S.mode='verk';save();closeSheet();location.hash='#start';render()},
+  'switch-mode':()=>{const v=S.mode!=='verk';const go=()=>{if(v&&!S.me.name){S.mode='';save();location.hash='#start';render();return}S.mode=v?'verk':'aufseher';save();location.hash='#start';render()};if(!v&&!S.gaOk)return gaGate(go);ask(`${v?'Zur Verkündiger-Ansicht':'Zum Admin-Modus'} wechseln? Deine Daten bleiben erhalten.`,'Wechseln',go)},
+  request:()=>sheet(`<h2>Neues Gebiet anfragen</h2>${S.me.name?'':'<label>Dein Name<input id="rqn"></label>'}<label>Wunsch (optional)<textarea id="rqw" rows="2" placeholder="z. B. kleines Gebiet, in der Nähe vom Bahnhof"></textarea></label><div class="actions"><button class="primary" data-act="request-ok">Anfrage-Code erzeugen</button></div>`),
+  'request-ok':()=>{if(!S.me.name){const n=$('#rqn').value.trim();if(!n){toast('Bitte deinen Namen eingeben.');return}S.me.name=n;save()}
+   sendSheet('Gebiet anfragen','Zeig diesen Code deinem Gruppenaufseher. Er scannt ihn und kann dir direkt ein Gebiet ausgeben.',{gv:1,t:'q',pid:S.me.pid,pname:S.me.name,wish:$('#rqw').value.trim(),date:today()},'Gebietsanfrage.json')},
+  'v-return':()=>{const m=M(id);sheet(`<h2>Gebiet ${esc(m.nr)} zurückgeben</h2><label>Datum<input id="rd" type="date" value="${today()}"></label><p class="muted small">Deine Tabelle mit allen Haken und Notizen wird mitgeschickt.</p><div class="actions"><button class="primary" data-act="v-return-ok" data-id="${esc(m.id)}">Zurückgeben</button><button data-act="close">Abbrechen</button></div>`)},
+  'v-return-ok':()=>{const m=M(id),d=$('#rd').value||today();m.back=d<m.out?m.out:d;save();render();acts['v-code']()},
+  'v-code':()=>{const m=M(id);sendSheet(`Rückgabe · Gebiet ${m.nr}`,'Zeig diesen Code deinem Gruppenaufseher. Er scannt ihn mit „QR-Code scannen“ – dann ist das Gebiet bei ihm zurückgenommen.',retPacket(m,'r'),`Rueckgabe-Gebiet-${m.nr}.json`)},
+  'v-update':()=>{const m=M(id);sendSheet(`Zwischenstand · Gebiet ${m.nr}`,'Dein Gruppenaufseher sieht dann, was schon erledigt ist. Das Gebiet bleibt bei dir.',retPacket(m,'u'),`Stand-Gebiet-${m.nr}.json`)},
+  'v-del':()=>{const m=M(id);ask(`Gebiet ${m.nr} aus deiner Liste entfernen?`,'Entfernen',async()=>{S.mine=S.mine.filter(x=>x!==m);await dbDel('img:'+m.id);save();location.hash='#start'})},
+  install,
+  export:async()=>{const txt=await backupText();try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=`gebiete-backup-${today()}.json`;document.body.append(a);a.click();a.remove()}catch(x){}
+   toast(inFrame?'In der Vorschau sind Downloads gesperrt – nutze „Backup kopieren“.':'Backup gespeichert (Downloads).')},
+  'copy-backup':async()=>{try{await navigator.clipboard.writeText(await backupText());toast('Backup kopiert. Füge es z. B. in eine Notiz ein.')}catch(x){toast('Kopieren wurde blockiert.')}},
+  wipe:()=>ask('Wirklich ALLE Daten auf diesem Gerät löschen (Gebiete, Verkündiger, Verlauf, eigene Gebiete)?','Alles löschen',async()=>{for(const t of [...S.terrs,...S.mine])await dbDel('img:'+t.id);const h=S.settings.gaHash;S=blank();if(h)S.settings.gaHash=h;S.mode='';save();toast('Alle Daten gelöscht.');location.hash='#start';render()}),
+  'remove-sample':()=>ask('Beispieldaten löschen und mit einer leeren App starten?','Löschen',()=>{const h=S.settings.gaHash;S=blank();if(h)S.settings.gaHash=h;save();render()})};
+ if(a!=='zoom'||e.target.id==='mapimg')acts[a]?.();
+});
+document.addEventListener('click',e=>{if(e.target.id==='zi')$('#zw').classList.toggle('big')});
+document.addEventListener('input',e=>{const t=e.target;
+ if(t.dataset.look==='accent'){S.settings.look={...look(),accent:t.value};applyLook()}
+ if(t.id==='gq'){gq=t.value;$('#list').innerHTML=gebList()}
+ if(t.id==='pq'){pq=t.value;$('#plist').innerHTML=pubList()}
+ if(t.dataset.cell&&curT){const [i,f]=t.dataset.cell.split(':');if(curT.rows[i]){curT.rows[i][f]=t.value;save()}}});
+document.addEventListener('change',async e=>{const t=e.target;
+ if(t.id==='vt')vorgang(t.value,vmode,vpre,vwish);
+ if(t.id==='vk'){const l=$('#vkxl');if(l)l.style.display=t.value==='+'?'':'none';if(t.value==='+')$('#vkx')?.focus()}
+ if(t.id==='kinds'){S.settings.kinds=t.value.split('\n').map(x=>x.trim()).filter(Boolean);save();toast('Gespeichert.')}
+ if((t.id==='impfiles'||t.id==='impdir')&&t.files.length){const fs=[...t.files];t.value='';importPick(fs)}
+ if(t.dataset.imp&&imp.length){const [i,f]=t.dataset.imp.split(':');if(imp[i]){imp[i][f]=t.value.trim();if(f==='nr')impSheet()}}
+ if(t.id==='heroimg'&&t.files[0]){try{const u=await resizeImg(t.files[0]);await dbSet('img:__hero',u);imgCache.__hero=u;setLook('hero',true);render();toast('Startbild gespeichert.')}catch(x){toast('Bild konnte nicht gelesen werden.')}t.value=''}
+ if(t.dataset.look){const k=t.dataset.look;setLook(k,t.type==='checkbox'?t.checked:t.value);if(k==='accent')render()}
+ if(t.dataset.set){const k=t.dataset.set;S.settings[k]=k==='days'?Math.max(1,parseInt(t.value)||120):t.value;save();if(k==='theme')applyTheme();toast('Gespeichert.')}
+ if(t.id==='qrfile'&&t.files[0])decodeFile(t.files[0]);
+ if(t.id==='gvfile'&&t.files[0]){receive(await t.files[0].text());t.value=''}
+ if(t.dataset.me){S.me.name=t.value.trim();save();toast('Gespeichert.')}
+ if((t.id==='ti'||t.id==='ti2')&&t.files[0]){try{pendingImg=await (isPdf(t.files[0])?pdfToImg:resizeImg)(t.files[0]);const i=new Image();i.src=pendingImg;i.alt='Vorschau';$('#tprev').replaceChildren(i)}catch(x){toast('Bild konnte nicht gelesen werden.')}}
+ if(t.id==='imp'&&t.files[0]){importText(await t.files[0].text());t.value=''}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheet').hidden)closeSheet();if(e.key==='Enter'&&e.target.id==='qrnr')$('[data-act=qr-nr]').click();if(e.key==='Enter'&&e.target.id==='gapin')gaCheck();if(e.key==='Enter'&&['gaold','ganew','ganew2'].includes(e.target.id))$('[data-act=ga-change-ok]').click()});
+addEventListener('hashchange',()=>{closeSheet();render();scrollTo(0,0)});
+
+(async()=>{await openDB();const st=await dbGet('state');S=st?normalize(st):sample();if(!st)save();applyTheme();render()})();
+if(!inFrame&&'serviceWorker' in navigator){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
+}
+</script>
+</body>
+</html>
